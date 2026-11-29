@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Bookmark,
@@ -45,6 +45,27 @@ function toSummary(item: WishlistItem): MediaSummary {
     adult: false,
     originalLanguage: '',
   };
+}
+
+function FadeImg({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setLoaded(Boolean(imgRef.current?.complete));
+  }, [src]);
+
+  return (
+    <img
+      ref={imgRef}
+      className={`hf-fade-img${loaded ? ' loaded' : ''}`}
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onLoad={() => setLoaded(true)}
+    />
+  );
 }
 
 export function Wishlist() {
@@ -189,7 +210,7 @@ export function Wishlist() {
                   <article key={`${item.mediaType}-${item.id}`} className="library-row">
                     <Link to={`/title/${item.mediaType}/${item.id}`} className="library-row-main">
                       <div className="library-poster">
-                        {poster ? <img src={poster} alt="" loading="lazy" /> : <span>{item.title.slice(0, 2)}</span>}
+                        {poster ? <FadeImg src={poster} alt="" /> : <span>{item.title.slice(0, 2)}</span>}
                       </div>
                       <div className="library-info">
                         <strong>{item.title}</strong>

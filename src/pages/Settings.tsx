@@ -444,7 +444,7 @@ export function Settings() {
           </div>
           <p className="settings-help">
             Reset removes your wishlist, watch progress, recent searches, and preferences from this
-            computer.
+            device.
           </p>
         </section>
 
@@ -455,7 +455,7 @@ export function Settings() {
             </span>
             <div>
               <h2>About this build</h2>
-              <p>A modern desktop movie and TV browser with country filters.</p>
+              <p>A modern mobile movie and TV browser with country filters.</p>
             </div>
           </div>
 
@@ -468,14 +468,18 @@ export function Settings() {
                   <dt>Version</dt>
                   <dd>{appInfo.data?.version || '1.0.0'}</dd>
                 </div>
-                <div>
-                  <dt>Electron</dt>
-                  <dd>{appInfo.data?.electron || '—'}</dd>
-                </div>
-                <div>
-                  <dt>Chromium</dt>
-                  <dd>{appInfo.data?.chrome || '—'}</dd>
-                </div>
+                {appInfo.data?.electron && (
+                  <>
+                    <div>
+                      <dt>Electron</dt>
+                      <dd>{appInfo.data.electron}</dd>
+                    </div>
+                    <div>
+                      <dt>Chromium</dt>
+                      <dd>{appInfo.data.chrome || '—'}</dd>
+                    </div>
+                  </>
+                )}
                 <div>
                   <dt>Platform</dt>
                   <dd>{appInfo.data?.platform || '—'}</dd>
@@ -503,9 +507,6 @@ export function Settings() {
             </button>
             <button type="button" className="link-row" onClick={() => void hf.openExternal(PRIVACY_URL)}>
               Privacy policy
-            </button>
-            <button type="button" className="link-row" onClick={() => void hf.openExternal(TMDB_URL)}>
-              The Movie Database
             </button>
             <button type="button" className="link-row" onClick={() => void hf.openExternal(VIDRIFT_URL)}>
               VidRift player

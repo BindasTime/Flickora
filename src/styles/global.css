@@ -51,7 +51,7 @@
   --shape-full: 999px;
 
   /* ---- Motion ---- */
-  --motion-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --motion-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-standard: cubic-bezier(0.2, 0, 0, 1);
   --duration-short: 150ms;
   --duration-medium: 250ms;
@@ -162,13 +162,12 @@ button:disabled {
 
 /* Carefully tuned streaming surfaces and interactions. */
 .row-scroller > .media-card {
-  transition: transform var(--duration-medium) var(--motion-emphasized), filter var(--duration-medium) ease;
+  transition: transform var(--duration-medium) var(--motion-emphasized);
   transform-origin: center bottom;
 }
 
 .row-scroller > .media-card:hover {
   transform: translateY(-5px) scale(1.035);
-  filter: brightness(1.08);
   z-index: 2;
 }
 
@@ -293,8 +292,8 @@ button:disabled {
 
 .button.wished {
   background: var(--md-primary-soft);
-  border-color: rgba(229, 9, 20, 0.45);
-  color: #ff8a8f;
+  border-color: rgba(var(--accent-rgb, 255, 121, 95), 0.45);
+  color: var(--md-primary);
 }
 
 .button.ghost-danger {
@@ -391,6 +390,8 @@ button:disabled {
   align-items: center;
   gap: 8px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   padding-bottom: 2px;
   scrollbar-width: none;
 }
@@ -554,15 +555,13 @@ button:disabled {
   position: absolute;
   top: 50%;
   left: 3px;
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--md-on-surface-variant);
-  transform: translateY(-50%);
+  transform: translate3d(-4px, -50%, 0) scale(0.6667);
   transition:
-    left var(--duration-medium) var(--motion-emphasized),
-    width var(--duration-medium) var(--motion-emphasized),
-    height var(--duration-medium) var(--motion-emphasized),
+    transform var(--duration-medium) var(--motion-emphasized),
     background-color var(--duration-short) var(--motion-standard);
 }
 
@@ -572,9 +571,7 @@ button:disabled {
 }
 
 .toggle.on span {
-  left: calc(100% - 27px);
-  width: 24px;
-  height: 24px;
+  transform: translate3d(18px, -50%, 0) scale(1);
   background: #fff;
 }
 
@@ -595,8 +592,8 @@ button:disabled {
 
 .pill.accent {
   background: var(--md-primary-soft);
-  border-color: rgba(229, 9, 20, 0.4);
-  color: #ff8a8f;
+  border-color: rgba(var(--accent-rgb, 255, 121, 95), 0.4);
+  color: var(--md-primary);
 }
 
 /* ==========================================================================
@@ -620,6 +617,7 @@ button:disabled {
   gap: 6px;
   width: 100%;
   min-width: 0;
+  contain: layout style;
   cursor: pointer;
   transition: transform var(--duration-short) var(--motion-emphasized);
 }
@@ -732,9 +730,14 @@ button:disabled {
   transition: opacity var(--duration-short) var(--motion-standard);
 }
 
-.media-card-poster:hover .poster-actions,
 .media-card-poster:focus-within .poster-actions {
   opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .media-card-poster:hover .poster-actions {
+    opacity: 1;
+  }
 }
 
 .poster-caption {
@@ -766,6 +769,7 @@ button:disabled {
 
 .row {
   margin-bottom: 28px;
+  contain: layout style;
 }
 
 .row-head {
@@ -814,6 +818,8 @@ button:disabled {
   padding: 0 var(--content-pad) 6px;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scroll-padding-left: var(--content-pad);
   scrollbar-width: none;
@@ -859,6 +865,8 @@ button:disabled {
   gap: 12px;
   padding: 0 var(--content-pad);
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scroll-padding-left: var(--content-pad);
   scrollbar-width: none;
@@ -1184,19 +1192,21 @@ button:disabled {
 }
 
 .hero-dots button {
-  width: 8px;
+  width: 16px;
   height: 8px;
   padding: 0;
   border: 0;
   border-radius: var(--shape-full);
   background: rgba(255, 255, 255, 0.35);
+  transform: scaleX(0.5);
+  transform-origin: center;
   transition:
-    width var(--duration-medium) var(--motion-emphasized),
+    transform var(--duration-medium) var(--motion-emphasized),
     background-color var(--duration-short) var(--motion-standard);
 }
 
 .hero-dots button.active {
-  width: 22px;
+  transform: scaleX(1.375);
   background: #fff;
 }
 
@@ -1214,6 +1224,7 @@ button:disabled {
 
 .page-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -1221,6 +1232,7 @@ button:disabled {
 }
 
 .page-head-main {
+  flex: 1 1 200px;
   min-width: 0;
 }
 
@@ -1344,7 +1356,7 @@ button:disabled {
 
 .search-form:focus-within {
   border-color: var(--md-primary);
-  box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.18);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 255, 121, 95), 0.18);
 }
 
 .search-form > svg {
@@ -1531,6 +1543,11 @@ button:disabled {
   border-radius: var(--shape-full);
   background: transparent;
   color: var(--md-on-surface-variant);
+  transition: transform var(--duration-short) var(--motion-emphasized);
+}
+
+.view-toggle button:active {
+  transform: scale(0.96);
 }
 
 .view-toggle button.active {
@@ -1650,8 +1667,8 @@ button:disabled {
 
 .status-pill.accent {
   background: var(--md-primary-soft);
-  border-color: rgba(229, 9, 20, 0.4);
-  color: #ff8a8f;
+  border-color: rgba(var(--accent-rgb, 255, 121, 95), 0.4);
+  color: var(--md-primary);
 }
 
 .status-pill.danger {
@@ -1735,6 +1752,7 @@ button:disabled {
 
 .details-secondary-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -1755,8 +1773,8 @@ button:disabled {
 
 .details-sec-btn.wished {
   background: var(--md-primary-soft);
-  border-color: rgba(229, 9, 20, 0.5);
-  color: #ff8a8f;
+  border-color: rgba(var(--accent-rgb, 255, 121, 95), 0.5);
+  color: var(--md-primary);
 }
 
 .details-sec-btn.icon-only {
@@ -1825,6 +1843,8 @@ button:disabled {
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   padding-bottom: 4px;
   margin-bottom: 14px;
   scrollbar-width: none;
@@ -1846,6 +1866,11 @@ button:disabled {
   background: var(--md-surface-container);
   color: var(--md-on-surface-variant);
   font-size: 11px;
+  transition: transform var(--duration-short) var(--motion-emphasized);
+}
+
+.season-chip:active {
+  transform: scale(0.96);
 }
 
 .season-chip strong {
@@ -1855,12 +1880,12 @@ button:disabled {
 
 .season-chip.active {
   background: var(--md-primary-soft);
-  border-color: rgba(229, 9, 20, 0.5);
-  color: #ff8a8f;
+  border-color: rgba(var(--accent-rgb, 255, 121, 95), 0.5);
+  color: var(--md-primary);
 }
 
 .season-chip.active strong {
-  color: #ff8a8f;
+  color: var(--md-primary);
 }
 
 .season-overview {
@@ -1888,7 +1913,7 @@ button:disabled {
 
 .episode-row.current {
   background: var(--md-primary-soft);
-  border-color: rgba(229, 9, 20, 0.4);
+  border-color: rgba(var(--accent-rgb, 255, 121, 95), 0.4);
 }
 
 .episode-still {
@@ -2031,6 +2056,8 @@ button:disabled {
   display: flex;
   gap: 14px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   padding-bottom: 4px;
   scrollbar-width: none;
 }
@@ -2164,7 +2191,8 @@ button:disabled {
 
 /* Details tabs (Material 3 secondary tabs) */
 .details-tabs {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 20;
   display: flex;
   gap: 4px;
@@ -2187,6 +2215,11 @@ button:disabled {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  transition: transform var(--duration-short) var(--motion-emphasized);
+}
+
+.details-tab:active {
+  transform: scale(0.96);
 }
 
 .details-tab:hover {
@@ -2395,6 +2428,11 @@ button:disabled {
   color: var(--md-on-surface);
   font-size: 13.5px;
   text-align: left;
+  transition: transform var(--duration-short) var(--motion-emphasized);
+}
+
+.link-row:active {
+  transform: scale(0.96);
 }
 
 .link-row:last-child {
@@ -2587,6 +2625,11 @@ button:disabled {
   color: var(--md-on-surface);
   font: inherit;
   text-align: left;
+  transition: transform var(--duration-short) var(--motion-emphasized);
+}
+
+.credit-row:active {
+  transform: scale(0.96);
 }
 
 .credit-row strong {
@@ -2782,10 +2825,15 @@ button:disabled {
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  transform: translateX(-100%);
+  will-change: transform;
   animation: hf-shimmer 1.4s infinite;
 }
 
 @keyframes hf-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
   100% {
     transform: translateX(100%);
   }
@@ -2903,7 +2951,9 @@ button:disabled {
 .download-modal {
   width: 100%;
   max-width: 560px;
-  overflow: hidden;
+  max-height: calc(100dvh - 40px);
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid var(--md-outline);
   border-radius: var(--shape-xl);
   background: var(--md-surface-container);
@@ -2960,8 +3010,8 @@ button:disabled {
 
 .trailer-chip.active {
   background: var(--md-primary-soft);
-  border-color: rgba(229, 9, 20, 0.5);
-  color: #ff8a8f;
+  border-color: rgba(var(--accent-rgb, 255, 121, 95), 0.5);
+  color: var(--md-primary);
 }
 
 .download-intro {
@@ -2988,6 +3038,11 @@ button:disabled {
   color: var(--md-on-surface);
   font: inherit;
   text-align: left;
+  transition: transform var(--duration-short) var(--motion-emphasized);
+}
+
+.download-option:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .download-option:hover:not(:disabled) {
@@ -3142,7 +3197,7 @@ button:disabled {
   justify-content: space-between;
   gap: 12px;
   height: calc(56px + var(--safe-top));
-  padding: var(--safe-top) 12px 0;
+  padding: var(--safe-top) calc(12px + var(--safe-right)) 0 calc(12px + var(--safe-left));
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0));
   transition:
     opacity var(--duration-medium) var(--motion-standard),
@@ -3382,6 +3437,11 @@ button:disabled {
   background: transparent;
   color: var(--md-on-surface);
   text-align: left;
+  transition: transform var(--duration-short) var(--motion-emphasized);
+}
+
+.drawer-episode:active {
+  transform: scale(0.96);
 }
 
 .drawer-episode:hover {
@@ -3390,7 +3450,7 @@ button:disabled {
 
 .drawer-episode.active {
   background: var(--md-primary-soft);
-  border-color: rgba(229, 9, 20, 0.4);
+  border-color: rgba(var(--accent-rgb, 255, 121, 95), 0.4);
 }
 
 .drawer-still {
@@ -3485,7 +3545,7 @@ button:disabled {
 }
 
 .drawer-foot {
-  padding: 12px 16px;
+  padding: 12px 16px calc(12px + var(--safe-bottom));
   border-top: 1px solid var(--md-outline-variant);
   font-size: 11.5px;
   color: var(--md-on-surface-variant);

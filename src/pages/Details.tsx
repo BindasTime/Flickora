@@ -67,6 +67,37 @@ function DetailsSkeleton() {
   );
 }
 
+function FadeImg({
+  src,
+  alt,
+  className = '',
+  loading,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  loading?: 'lazy' | 'eager';
+}) {
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setLoaded(Boolean(imgRef.current?.complete));
+  }, [src]);
+
+  return (
+    <img
+      ref={imgRef}
+      className={`${className ? `${className} ` : ''}hf-fade-img${loaded ? ' loaded' : ''}`}
+      src={src}
+      alt={alt}
+      loading={loading}
+      decoding="async"
+      onLoad={() => setLoaded(true)}
+    />
+  );
+}
+
 export function Details() {
   const navigate = useNavigate();
   const params = useParams();
@@ -164,9 +195,6 @@ export function Details() {
   if (error || !details) {
     return (
       <div className="page">
-        <button type="button" className="back-link text-button" onClick={() => navigate(-1)}>
-          ← Back
-        </button>
         <ErrorState message={error || 'This title could not be loaded.'} onRetry={reload} />
       </div>
     );
@@ -304,7 +332,7 @@ export function Details() {
         <div className="details-shell">
           <div className="details-poster-wrap">
             {details.posterPath ? (
-              <img
+              <FadeImg
                 className="details-poster"
                 src={posterUrl(details.posterPath, 'w500') || ''}
                 alt={`${details.title} poster`}
@@ -482,7 +510,7 @@ export function Details() {
                           aria-label={`Play ${episode.name}`}
                         >
                           {episode.stillPath ? (
-                            <img src={stillUrl(episode.stillPath, 'w300') || ''} alt="" loading="lazy" />
+                            <FadeImg src={stillUrl(episode.stillPath, 'w300') || ''} alt="" loading="lazy" />
                           ) : (
                             <span className="still-fallback">
                               <Clapperboard size={20} />
@@ -596,7 +624,7 @@ export function Details() {
                     <div key={`${member.id}-${member.order}`} className="cast-card">
                       <div className="cast-avatar">
                         {member.profilePath ? (
-                          <img src={profileUrl(member.profilePath, 'w185') || ''} alt="" loading="lazy" />
+                          <FadeImg src={profileUrl(member.profilePath, 'w185') || ''} alt="" loading="lazy" />
                         ) : (
                           <span>{member.name.slice(0, 1)}</span>
                         )}

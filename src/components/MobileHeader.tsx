@@ -123,14 +123,16 @@ export function MobileHeader() {
         )}
         {!isSubPage ? (
           <>
-            <button
-              type="button"
-              className="mobile-icon-btn"
-              onClick={() => navigate('/search')}
-              aria-label="Search"
-            >
-              <Search size={20} />
-            </button>
+            {location.pathname !== '/search' && (
+              <button
+                type="button"
+                className="mobile-icon-btn"
+                onClick={() => navigate('/search')}
+                aria-label="Search"
+              >
+                <Search size={20} />
+              </button>
+            )}
             <button
               type="button"
               className="mobile-avatar-btn"

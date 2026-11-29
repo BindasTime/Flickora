@@ -158,7 +158,7 @@ export function Search() {
           ref={inputRef}
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          placeholder="Search for a movie, series, or anything you're in the mood for…"
+          placeholder="Search movies or TV shows…"
           aria-label="Search movies and TV shows"
           spellCheck={false}
           autoComplete="off"

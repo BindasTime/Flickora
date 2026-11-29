@@ -5,13 +5,11 @@ import {
   ArrowLeft,
   Check,
   Clapperboard,
-  Expand,
   ExternalLink,
   ListVideo,
   Maximize2,
   Minimize2,
   Play,
-  RectangleHorizontal,
   RefreshCw,
   X,
 } from 'lucide-react';
@@ -40,18 +38,6 @@ interface Playback {
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)*vidrift\.(net|in)$/i;
 // Below this, a position is treated as "just started" rather than resumable.
 const RESUME_MIN_SECONDS = 8;
-
-/** Fit = whole frame visible (letterbox), Fill = crop to cover the screen. */
-type FitMode = 'fit' | 'fill';
-const FIT_MODE_KEY = 'flickora.playerFit';
-
-function loadFitMode(): FitMode {
-  try {
-    return localStorage.getItem(FIT_MODE_KEY) === 'fill' ? 'fill' : 'fit';
-  } catch {
-    return 'fit';
-  }
-}
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -109,7 +95,6 @@ export function Player() {
   const [provider, setProvider] = useState<string | null>(null);
   const [showControls, setShowControls] = useState(true);
   const [prerollOpen, setPrerollOpen] = useState(false);
-  const [fitMode, setFitMode] = useState<FitMode>(loadFitMode);
   const adRequestedRef = useRef(false);
   const hideControlsTimer = useRef<number | null>(null);
 
@@ -326,22 +311,23 @@ export function Player() {
   const selectEpisodeRef = useRef(selectEpisode);
   selectEpisodeRef.current = selectEpisode;
 
+  const exitPlayer = useCallback(() => {
+    const hasInAppHistory =
+      typeof window.history.state?.idx === 'number'
+        ? window.history.state.idx > 0
+        : window.history.length > 1;
+    if (hasInAppHistory) {
+      navigate(-1);
+    } else {
+      navigate(`/title/${mediaType}/${id}`, { replace: true });
+    }
+  }, [mediaType, id, navigate]);
+
   const finishExit = useCallback(() => {
     if (!pendingExitRef.current) return;
     pendingExitRef.current = false;
-    navigate(`/title/${mediaType}/${id}`);
-  }, [mediaType, id, navigate]);
-
-  const toggleFitMode = useCallback(() => {
-    setFitMode((current) => {
-      const next: FitMode = current === 'fit' ? 'fill' : 'fit';
-      try {
-        localStorage.setItem(FIT_MODE_KEY, next);
-      } catch {}
-      toast(next === 'fill' ? 'Fill screen' : 'Fit to screen', 'info');
-      return next;
-    });
-  }, [toast]);
+    exitPlayer();
+  }, [exitPlayer]);
 
   const goBack = useCallback(() => {
     // A pending exit waits on the player for its exact playhead. If the viewer
@@ -365,8 +351,8 @@ export function Player() {
       // The frame is cross-origin: if it never answers, still leave.
       return;
     }
-    navigate(`/title/${mediaType}/${id}`);
-  }, [mediaType, id, navigate, saveNow, finishExit]);
+    exitPlayer();
+  }, [saveNow, finishExit, exitPlayer]);
 
   const toggleFullscreen = useCallback(async () => {
     const next = !isFullscreen;
@@ -742,15 +728,6 @@ export function Player() {
           <button
             type="button"
             className="icon-button"
-            aria-label={fitMode === 'fill' ? 'Fit to screen' : 'Fill screen'}
-            title={fitMode === 'fill' ? 'Fit to screen' : 'Fill screen'}
-            onClick={toggleFitMode}
-          >
-            {fitMode === 'fill' ? <RectangleHorizontal size={16} /> : <Expand size={16} />}
-          </button>
-          <button
-            type="button"
-            className="icon-button"
             aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
             onClick={() => void toggleFullscreen()}
           >
@@ -762,39 +739,20 @@ export function Player() {
       {/* The embedded player swallows taps, so once the top bar auto-hides the
           only ways out are hardware back or the always-visible exit button. */}
       {!showControls && (
-        <>
-          <button
-            type="button"
-            className="player-reveal"
-            aria-label="Show player controls"
-            onClick={resetControlsTimer}
-          />
-          <button
-            type="button"
-            className="player-float left"
-            aria-label="Exit player"
-            title="Exit player"
-            onTouchStart={(event) => event.stopPropagation()}
-            onMouseDown={(event) => event.stopPropagation()}
-            onClick={goBack}
-          >
-            <ArrowLeft size={19} />
-          </button>
-          <button
-            type="button"
-            className="player-float right"
-            aria-label={fitMode === 'fill' ? 'Fit to screen' : 'Fill screen'}
-            title={fitMode === 'fill' ? 'Fit to screen' : 'Fill screen'}
-            onTouchStart={(event) => event.stopPropagation()}
-            onMouseDown={(event) => event.stopPropagation()}
-            onClick={toggleFitMode}
-          >
-            {fitMode === 'fill' ? <RectangleHorizontal size={18} /> : <Expand size={18} />}
-          </button>
-        </>
+        <button
+          type="button"
+          className="player-float left"
+          aria-label="Exit player"
+          title="Exit player"
+          onTouchStart={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.stopPropagation()}
+          onClick={goBack}
+        >
+          <ArrowLeft size={19} />
+        </button>
       )}
 
-      <div className={fitMode === 'fill' ? 'player-stage fill' : 'player-stage'}>
+      <div className="player-stage">
         {frameLoading && (
           <div className="player-loading">
             <span className="spinner" />

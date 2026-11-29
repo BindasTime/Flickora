@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle, Clapperboard, RefreshCw } from 'lucide-react';
+import { LottieView } from './LottieView';
+import loaderLottie from '../assets/loader-lottie.json';
 
 export function EmptyState({
   title,
@@ -48,7 +50,7 @@ export function ErrorState({
 export function InlineLoader({ label = 'Loading' }: { label?: string }) {
   return (
     <div className="inline-loader">
-      <span className="spinner" />
+      <LottieView animationData={loaderLottie} className="lottie-loader" size={28} />
       <span>{label}</span>
     </div>
   );

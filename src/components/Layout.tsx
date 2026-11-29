@@ -4,6 +4,8 @@ import { MobileHeader } from './MobileHeader';
 import { BottomNav } from './BottomNav';
 import { Toasts } from './Toasts';
 import { AppIntro } from './AppIntro';
+import { AiFinderWidget } from './AiFinderWidget';
+import { GitHubStarPrompt } from './GitHubStarPrompt';
 import { useApp } from '../state/AppState';
 import { adsRunNatively, hideBannerAd, showBannerAd } from '../lib/ads';
 
@@ -69,6 +71,8 @@ export function Layout() {
       </main>
       <BottomNav />
       <NativeAdBanner />
+      <AiFinderWidget />
+      <GitHubStarPrompt />
       <Toasts />
       <AppIntro />
     </div>

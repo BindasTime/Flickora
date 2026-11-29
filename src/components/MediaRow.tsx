@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { MediaSummary } from '../lib/types';
+import { useApp } from '../state/AppState';
 import { MediaCard } from './MediaCard';
 import { CardSkeleton } from './Skeletons';
 
@@ -16,12 +17,16 @@ interface MediaRowProps {
 }
 
 export function MediaRow({ title, items, loading, seeAllTo, ranked, subtitle, rankStart = 1 }: MediaRowProps) {
+  const { settings } = useApp();
   const scroller = useRef<HTMLDivElement | null>(null);
 
   const scroll = (direction: number) => {
     const node = scroller.current;
     if (!node) return;
-    node.scrollBy({ left: direction * Math.max(420, node.clientWidth * 0.8), behavior: 'smooth' });
+    node.scrollBy({
+      left: direction * Math.max(420, node.clientWidth * 0.8),
+      behavior: settings.reduceMotion ? 'auto' : 'smooth',
+    });
   };
 
   return (
@@ -56,7 +61,8 @@ export function MediaRow({ title, items, loading, seeAllTo, ranked, subtitle, ra
                 key={`${item.mediaType}-${item.id}`}
                 media={item}
                 rank={ranked ? rankStart + index : undefined}
-                className={ranked ? 'ranked' : ''}
+                className={ranked ? 'ranked hf-card-reveal' : 'hf-card-reveal'}
+                style={{ '--stagger': Math.min(index, 8) } as CSSProperties}
               />
             ))}
         {!loading && items.length === 0 && (

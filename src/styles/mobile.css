@@ -67,10 +67,10 @@
 }
 
 .mobile-header.scrolled {
-  background: rgba(11, 11, 15, 0.72);
+  background: rgba(11, 11, 15, 0.78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom-color: var(--md-outline-variant);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 .mobile-header-left,
@@ -200,10 +200,14 @@
 }
 
 .home-category-bar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px;
+  margin: -4px 0 8px;
+  padding: 12px var(--content-pad) 16px;
+  background: linear-gradient(180deg, rgba(11, 11, 15, .96), rgba(11, 11, 15, .72));
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -217,11 +221,12 @@
   align-items: center;
   gap: 6px;
   height: 34px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 0 16px;
   flex: 0 0 auto;
-  border: 1px solid var(--md-outline);
+  border: 1px solid rgba(255, 255, 255, .12);
   border-radius: var(--shape-full);
-  background: var(--md-surface-container);
+  background: rgba(255, 255, 255, .055);
   color: var(--md-on-surface-variant);
   font-size: 13px;
   font-weight: 500;
@@ -237,41 +242,15 @@
 }
 
 .home-cat-chip.active {
-  background: var(--md-primary);
-  border-color: var(--md-primary);
-  color: var(--md-on-primary);
-  font-weight: 600;
-}
-
-.home-category-bar {
-  position: relative;
-  z-index: 2;
-  margin: -4px 0 8px;
-  padding: 12px var(--content-pad) 16px;
-  background: linear-gradient(180deg, rgba(11, 11, 15, .96), rgba(11, 11, 15, .72));
-}
-
-.home-cat-chip {
-  min-height: 40px;
-  padding-inline: 16px;
-  border-color: rgba(255, 255, 255, .12);
-  background: rgba(255, 255, 255, .055);
-}
-
-.home-cat-chip.active {
   background: #f4f1f2;
   border-color: #f4f1f2;
   color: #191619;
+  font-weight: 600;
 }
 
 .home-cat-chip:not(.active):hover {
   background: rgba(255, 255, 255, .12);
   color: #fff;
-}
-
-.mobile-header.scrolled {
-  background: rgba(11, 11, 15, .78);
-  border-bottom-color: rgba(255, 255, 255, .08);
 }
 
 .row-head {
@@ -291,9 +270,9 @@
     -webkit-line-clamp: 3;
     overflow: hidden;
   }
+}
 
-  /* Full-width selects on phones so long country names never push the
-     filter row past the viewport. */
+@media (max-width: 340px) {
   .browse-filters {
     grid-template-columns: 1fr;
   }
@@ -590,7 +569,7 @@
   }
 
   .mobile-main-scroll {
-    padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom));
+    padding-bottom: calc(var(--dock-h, var(--bottom-nav-h)) + var(--dock-gap, 0px) + var(--safe-bottom) + 16px);
   }
 }
 
