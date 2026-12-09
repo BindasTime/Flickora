@@ -9,24 +9,25 @@ import {
   Heart,
   Info,
   KeyRound,
-  Megaphone,
   Palette,
   PlayCircle,
   RotateCcw,
   Save,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
-} from 'lucide-react';
+} from '../components/Icons';
 import { hf } from '../lib/bridge';
 import { useApp, defaultSettings } from '../state/AppState';
 import { useAsync } from '../lib/hooks';
-import { LANGUAGES, REGIONS } from '../lib/tmdb';
+import { GENRES, LANGUAGES, REGIONS, TASTE_LANGUAGES } from '../lib/tmdb';
 import { formatBytes } from '../lib/format';
 import { InlineLoader } from '../components/States';
-import { AD_CONFIG } from '../config/ads';
+import { Onboarding } from '../components/Onboarding';
+import { UpdateCheckRow } from '../components/UpdatePrompt';
+import { BTC_ADDRESS, BTC_ADDRESS_SHORT, copyBtcAddress } from '../lib/donate';
 import { THEMES } from '../config/themes';
-import { adsRunNatively, showAdPrivacyOptions } from '../lib/ads';
 
 const SOURCE_REPO = 'https://github.com/BindasTime/Flickora-Mobile';
 const PRIVACY_URL = 'https://github.com/BindasTime/Flickora-Mobile/blob/main/PRIVACY.md';
@@ -73,6 +74,7 @@ export function Settings() {
   const [reveal, setReveal] = useState(false);
   const [testing, setTesting] = useState(false);
   const [copied, setCopied] = useState<'contact' | 'data' | null>(null);
+  const [tasteOpen, setTasteOpen] = useState(false);
 
   useEffect(() => {
     setKey(settings.apiKey);
@@ -139,6 +141,10 @@ export function Settings() {
       apiKey: settings.apiKey,
       language: settings.language,
       region: settings.region,
+      // Restoring defaults should not replay the first-run sheet.
+      onboarded: true,
+      preferredLanguages: settings.preferredLanguages,
+      preferredGenres: settings.preferredGenres,
     });
     toast('Preferences restored', 'success');
   };
@@ -152,6 +158,18 @@ export function Settings() {
       toast('Could not copy to clipboard', 'error');
     }
   };
+
+  const languageSummary = settings.preferredLanguages.length
+    ? settings.preferredLanguages
+        .map((code) => TASTE_LANGUAGES.find((entry) => entry.code === code)?.label || code)
+        .join(' · ')
+    : '';
+  const genreSummary = settings.preferredGenres.length
+    ? settings.preferredGenres
+        .map((id) => GENRES.movie.find((genre) => genre.id === id)?.name || '')
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
   return (
     <div className="page settings-page">
@@ -279,6 +297,40 @@ export function Settings() {
         <section className="settings-card">
           <div className="settings-card-head">
             <span className="settings-icon">
+              <SlidersHorizontal size={17} />
+            </span>
+            <div>
+              <h2>Your taste</h2>
+              <p>
+                Drives the home spotlight and the “Picked for you” shelf. Titles in other
+                languages only appear when they are hugely popular.
+              </p>
+            </div>
+          </div>
+
+          <div className="taste-summary">
+            <div>
+              <span>Languages</span>
+              <strong>{languageSummary || 'Not set — following region'}</strong>
+            </div>
+            <div>
+              <span>Genres</span>
+              <strong>{genreSummary || 'Not set'}</strong>
+            </div>
+          </div>
+
+          <div className="settings-actions">
+            <button type="button" className="button glass" onClick={() => setTasteOpen(true)}>
+              <SlidersHorizontal size={15} /> Edit taste
+            </button>
+          </div>
+        </section>
+
+        <Onboarding open={tasteOpen} editing onClose={() => setTasteOpen(false)} />
+
+        <section className="settings-card">
+          <div className="settings-card-head">
+            <span className="settings-icon">
               <PlayCircle size={17} />
             </span>
             <div>
@@ -342,70 +394,6 @@ export function Settings() {
               ))}
             </div>
           </div>
-
-          <Toggle
-            label="Liquid glass navigation"
-            help="Frosted, translucent top bar and bottom dock. On by default; turn off for classic chrome."
-            checked={settings.glassNav}
-            onChange={(value) => void updateSettings({ glassNav: value })}
-          />
-        </section>
-
-        <section className="settings-card">
-          <div className="settings-card-head">
-            <span className="settings-icon">
-              <Megaphone size={17} />
-            </span>
-            <div>
-              <h2>Ads &amp; support</h2>
-              <p>
-                Short, tasteful ads keep Flickora free. Pre-roll ads before playback can be skipped
-                after a few seconds.
-              </p>
-            </div>
-            <span className={`pill ${settings.adsEnabled ? 'accent' : ''}`}>
-              {settings.adsEnabled ? 'Ads on' : 'Ad-free'}
-            </span>
-          </div>
-
-          <Toggle
-            label="Show ads"
-            help="Turn off for an ad-free experience on this device."
-            checked={settings.adsEnabled}
-            onChange={(value) => void updateSettings({ adsEnabled: value })}
-          />
-
-          <div className="settings-actions">
-            <button
-              type="button"
-              className="button glass"
-              onClick={() => void hf.openExternal(AD_CONFIG.house.url)}
-            >
-              <Heart size={15} /> Support Flickora
-            </button>
-            {adsRunNatively() && (
-              <button
-                type="button"
-                className="button glass"
-                onClick={() => {
-                  void showAdPrivacyOptions().then((opened) => {
-                    toast(
-                      opened
-                        ? 'Ad privacy choices opened'
-                        : 'Ad privacy choices are not available right now',
-                      opened ? 'success' : 'info',
-                    );
-                  });
-                }}
-              >
-                <ShieldCheck size={15} /> Ad privacy choices
-              </button>
-            )}
-          </div>
-          <p className="settings-help">
-            Banners come from Google AdMob; pre-rolls are capped so they never interrupt back-to-back
-            episodes. Supporting the project is the nicest way to say thanks.
-          </p>
         </section>
 
         <section className="settings-card">
@@ -502,6 +490,17 @@ export function Settings() {
           )}
 
           <div className="link-list">
+            <UpdateCheckRow />
+            <button
+              type="button"
+              className="link-row with-icon"
+              onClick={async () => {
+                const ok = await copyBtcAddress();
+                toast(ok ? 'Bitcoin address copied — thank you!' : 'Bitcoin address: ' + BTC_ADDRESS, ok ? 'success' : 'info');
+              }}
+            >
+              <Heart size={15} fill="currentColor" /> Support with Bitcoin · {BTC_ADDRESS_SHORT}
+            </button>
             <button type="button" className="link-row" onClick={() => void hf.openExternal(SOURCE_REPO)}>
               Source code on GitHub
             </button>

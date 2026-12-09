@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Heart, Star, X } from 'lucide-react';
+import { Heart, Star, X } from './Icons';
 import { hf } from '../lib/bridge';
 import { useApp } from '../state/AppState';
 

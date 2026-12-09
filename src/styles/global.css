@@ -117,6 +117,21 @@ dd {
   margin: 0;
 }
 
+/* Visually hidden, still announced: keeps headings in the a11y tree when the
+   visual design drops them. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 ul,
 ol {
   margin: 0;
@@ -1399,6 +1414,132 @@ button:disabled {
   color: var(--md-on-primary);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* ---- Live suggestions — glass list under the field ---- */
+
+.search-field {
+  position: relative;
+  z-index: 20;
+}
+
+.search-suggest {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(54vh, 420px);
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: rgba(16, 16, 22, 0.72);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    0 26px 54px -22px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: hf-suggest-in 180ms var(--motion-emphasized);
+}
+
+@keyframes hf-suggest-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.search-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 6px 10px 6px 6px;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--md-on-surface);
+  text-align: left;
+  transition: background-color var(--duration-short) var(--motion-standard);
+}
+
+.search-suggest-item.active,
+.search-suggest-item:active {
+  background: rgba(var(--accent-rgb), 0.16);
+}
+
+.search-suggest-thumb {
+  width: 38px;
+  height: 56px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  background: var(--md-surface-container-high);
+  object-fit: cover;
+}
+
+.search-suggest-thumb.empty {
+  display: grid;
+  place-items: center;
+  color: var(--md-on-surface-variant);
+}
+
+.search-suggest-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.search-suggest-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-suggest-title mark {
+  background: transparent;
+  color: var(--md-primary);
+  font-weight: 800;
+}
+
+.search-suggest-meta {
+  font-size: 11px;
+  color: var(--md-on-surface-variant);
+}
+
+.search-suggest-go {
+  flex: 0 0 auto;
+  color: var(--md-on-surface-variant);
+}
+
+.search-suggest-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  border: 0;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--md-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.search-empty-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
 .search-block {
@@ -2947,8 +3088,7 @@ button:disabled {
   animation: hf-fade-in var(--duration-short) ease;
 }
 
-.trailer-modal,
-.download-modal {
+.trailer-modal {
   width: 100%;
   max-width: 560px;
   max-height: calc(100dvh - 40px);
@@ -3012,83 +3152,6 @@ button:disabled {
   background: var(--md-primary-soft);
   border-color: rgba(var(--accent-rgb, 255, 121, 95), 0.5);
   color: var(--md-primary);
-}
-
-.download-intro {
-  padding: 0 16px 12px;
-  font-size: 13px;
-  color: var(--md-on-surface-variant);
-}
-
-.download-options {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 16px 16px;
-}
-
-.download-option {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--md-outline-variant);
-  border-radius: var(--shape-md);
-  background: var(--md-surface-container-high);
-  color: var(--md-on-surface);
-  font: inherit;
-  text-align: left;
-  transition: transform var(--duration-short) var(--motion-emphasized);
-}
-
-.download-option:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
-.download-option:hover:not(:disabled) {
-  border-color: var(--md-outline);
-}
-
-.download-option:disabled {
-  opacity: 0.5;
-}
-
-.download-option-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 auto;
-  border-radius: var(--shape-sm);
-  background: var(--md-primary-soft);
-  color: #ff8a8f;
-}
-
-.download-option-copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.download-option-copy strong {
-  font-size: 13.5px;
-}
-
-.download-option-copy small {
-  font-size: 11.5px;
-  color: var(--md-on-surface-variant);
-}
-
-.download-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px 16px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--md-on-surface-variant);
 }
 
 @keyframes hf-fade-in {

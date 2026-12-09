@@ -1,13 +1,19 @@
 import { useMemo } from 'react';
-import { ArrowUpRight, Clapperboard, Flame, Sparkles, Tv } from 'lucide-react';
+import { ArrowUpRight, Clapperboard, Flame, Sparkles, Tv } from '../components/Icons';
 import { Link } from 'react-router-dom';
 import { Hero } from '../components/Hero';
 import { MediaRow } from '../components/MediaRow';
 import { ContinueCard } from '../components/ContinueCard';
-import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../state/AppState';
 import { useAsync } from '../lib/hooks';
-import { fetchLatestMovies, fetchList, fetchTopMoviesToday } from '../lib/tmdb';
+import {
+  fetchLatestMovies,
+  fetchList,
+  fetchSpotlightMovies,
+  fetchTopMoviesToday,
+  languageLabel,
+} from '../lib/tmdb';
+import { buildTastePicks } from '../lib/recommend';
 import type { ListKind, MediaSummary, MediaType } from '../lib/types';
 
 function ListRow({
@@ -63,17 +69,67 @@ function interleave(a: MediaSummary[], b: MediaSummary[]): MediaSummary[] {
 }
 
 export function Home() {
-  const { progress } = useApp();
+  const { progress, settings } = useApp();
+  const languages = useMemo(
+    () =>
+      (settings.preferredLanguages.length ? settings.preferredLanguages : ['hi']).slice(0, 4),
+    [settings.preferredLanguages],
+  );
+  const languageKey = languages.join(',');
+  const genreKey = settings.preferredGenres.join(',');
+  const progressKey = useMemo(
+    () => progress.map((item) => `${item.mediaType}-${item.id}-${item.updatedAt}`).join('|'),
+    [progress],
+  );
+
   const movieTrending = useAsync(() => fetchList('movie', 'trending'), []);
   const tvTrending = useAsync(() => fetchList('tv', 'trending'), []);
   // Newest releases of the month; re-fetched quietly every 30 minutes.
   const latestMovies = useAsync(() => fetchLatestMovies(), [], 30 * 60 * 1000);
+  // Spotlight: ten recent films from the chosen languages, refreshed hourly.
+  const spotlight = useAsync(
+    () => fetchSpotlightMovies({ languages, limit: 10 }),
+    [languageKey],
+    60 * 60 * 1000,
+  );
+  // "Picked for you": recommendations from watch history + chosen taste.
+  const taste = useAsync(
+    () =>
+      buildTastePicks({
+        progress,
+        languages,
+        genres: settings.preferredGenres,
+        limit: 14,
+      }),
+    [progressKey, languageKey, genreKey],
+    30 * 60 * 1000,
+  );
   const monthLabel = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-  const heroItems = useMemo(
+  const trendingHero = useMemo(
     () => interleave(movieTrending.data?.items || [], tvTrending.data?.items || []),
     [movieTrending.data, tvTrending.data],
   );
+  const spotlightItems = spotlight.data?.length ? spotlight.data : null;
+  const heroItems = spotlightItems ?? trendingHero;
+  const heroLoading =
+    !heroItems.length && (spotlight.loading || movieTrending.loading || tvTrending.loading);
+
+  const eyebrow = useMemo(() => {
+    if (!spotlightItems) return undefined;
+    const names = languages.map(languageLabel);
+    const joined =
+      names.length === 1
+        ? names[0]
+        : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+    return `New in ${joined}`;
+  }, [spotlightItems, languages]);
+
+  const tasteReasons = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const pick of taste.data || []) map[`${pick.media.mediaType}-${pick.media.id}`] = pick.reason;
+    return map;
+  }, [taste.data]);
 
   const continueItems = useMemo(() => {
     const seen = new Set<string>();
@@ -90,7 +146,7 @@ export function Home() {
 
   return (
     <div className="home">
-      <Hero items={heroItems} loading={movieTrending.loading && tvTrending.loading} />
+      <Hero items={heroItems} loading={heroLoading} eyebrow={eyebrow} />
 
       <div className="page-body">
         <nav className="home-category-bar" aria-label="Explore Flickora">
@@ -98,6 +154,17 @@ export function Home() {
           <Link className="home-cat-chip" to="/movies"><Clapperboard size={15} /> Movies</Link>
           <Link className="home-cat-chip" to="/tv"><Tv size={15} /> Series</Link>
         </nav>
+
+        {(taste.loading || (taste.data && taste.data.length >= 4)) && (
+          <MediaRow
+            title="Picked for you"
+            subtitle="Each poster says why it made the shelf — from your watch history and your taste."
+            items={(taste.data || []).map((pick) => pick.media)}
+            reasons={tasteReasons}
+            loading={taste.loading && !taste.data}
+            seeAllTo="/movies?kind=popular"
+          />
+        )}
         {continueItems.length > 0 && (
           <section className="continue-section">
             <div className="row-head">
@@ -121,7 +188,6 @@ export function Home() {
 
         <TopMoviesTodayRow />
 
-        <AdSlot placement="home" />
 
         <ListRow
           type="movie"

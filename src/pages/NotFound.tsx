@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Compass, Home, Search } from 'lucide-react';
+import { Compass, Home, Search } from '../components/Icons';
 
 export function NotFound() {
   return (

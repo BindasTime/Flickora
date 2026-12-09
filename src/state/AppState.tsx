@@ -58,12 +58,13 @@ export const defaultSettings: Settings = {
   language: 'en-US',
   region: 'US',
   theme: 'coral',
-  glassNav: true,
   reduceMotion: false,
   blockPopups: true,
   autoplayNext: true,
   playerBranding: true,
-  adsEnabled: true,
+  onboarded: false,
+  preferredLanguages: [],
+  preferredGenres: [],
 };
 
 export const emptyState: AppState = {
@@ -103,7 +104,6 @@ function applyChrome(settings: Settings) {
   const root = document.documentElement;
   root.dataset.reduceMotion = String(settings.reduceMotion);
   root.dataset.theme = settings.theme;
-  root.dataset.glassNav = String(settings.glassNav);
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', themeMetaColor(settings.theme));

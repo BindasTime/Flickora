@@ -4,34 +4,17 @@ import { MobileHeader } from './MobileHeader';
 import { BottomNav } from './BottomNav';
 import { Toasts } from './Toasts';
 import { AppIntro } from './AppIntro';
+import { Onboarding } from './Onboarding';
+import { UpdatePrompt } from './UpdatePrompt';
 import { AiFinderWidget } from './AiFinderWidget';
 import { GitHubStarPrompt } from './GitHubStarPrompt';
+import { DonatePrompt } from './DonatePrompt';
 import { useApp } from '../state/AppState';
-import { adsRunNatively, hideBannerAd, showBannerAd } from '../lib/ads';
-
-/** Docks the AdMob banner above the floating navigation while ads are on. */
-function NativeAdBanner() {
-  const { settings } = useApp();
-
-  useEffect(() => {
-    if (!adsRunNatively() || !settings.adsEnabled) {
-      void hideBannerAd();
-      return undefined;
-    }
-    void showBannerAd();
-    return () => {
-      void hideBannerAd();
-    };
-  }, [settings.adsEnabled]);
-
-  return null;
-}
 
 export function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { settings } = useApp();
-  const nativeAds = adsRunNatively() && settings.adsEnabled;
+  const { settings, ready } = useApp();
   const scroller = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -60,7 +43,7 @@ export function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className={`mobile-app-shell${nativeAds ? ' has-native-ads' : ''}`}>
+    <div className="mobile-app-shell">
       <main className="mobile-main-scroll" ref={scroller}>
         <div className="mobile-main-inner">
           <MobileHeader />
@@ -70,10 +53,12 @@ export function Layout() {
         </div>
       </main>
       <BottomNav />
-      <NativeAdBanner />
       <AiFinderWidget />
       <GitHubStarPrompt />
+      <DonatePrompt />
       <Toasts />
+      <UpdatePrompt />
+      <Onboarding open={ready && !settings.onboarded} onClose={() => {}} />
       <AppIntro />
     </div>
   );

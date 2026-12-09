@@ -4,7 +4,7 @@ const LOGO_URL = `${import.meta.env.BASE_URL}logo.png`;
 
 /**
  * Flickora mark — the updated logo supplied in assets/. Used in the top app
- * bar, the About screen and the ad pre-roll.
+ * bar and the About screen.
  */
 export function BrandMark({ size = 28 }: { size?: number }) {
   return (

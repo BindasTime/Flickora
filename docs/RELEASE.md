@@ -47,17 +47,12 @@ in-place; Android will treat the next build as a different app.
 
 ```bash
 npm run build:release
-npm run admob:check
 ```
 
-The production web bundle currently keeps `VITE_ADMOB_FORCE_TEST_ADS=true`.
-That is deliberate while AdMob approval is pending: live IDs are in place, but
-every request is still a test ad, so no invalid-traffic risk exists. After the
-app is approved, set it to `false`, rebuild, and smoke-test again.
+Flickora ships completely ad-free: no ad SDK, no banners, no pre-rolls.
 
 ## Pre-flight
 
-- `npm run admob:check` — live IDs, app-ads.txt, AD_ID permission, privacy policy
 - `npx tsc --noEmit` — already part of `npm run build`
 - Install the signed APK and verify:
   - splash/logo, AI movie finder, 5 themes, glass navbar, spotlight swipe

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Sparkles, X } from 'lucide-react';
+import { Sparkles, X } from './Icons';
 import { MediaCard } from './MediaCard';
 import { LottieView } from './LottieView';
 import loaderLottie from '../assets/loader-lottie.json';

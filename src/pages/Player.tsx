@@ -12,11 +12,9 @@ import {
   Play,
   RefreshCw,
   X,
-} from 'lucide-react';
+} from '../components/Icons';
 import { hf } from '../lib/bridge';
 import { setImmersiveMode, setPlaybackOrientation } from '../lib/bridge';
-import { adsRunNatively, notePlaybackAd, playbackAdAllowed, showInterstitialAd } from '../lib/ads';
-import { AdPreroll } from '../components/AdPreroll';
 import { useApp } from '../state/AppState';
 import { useAsync } from '../lib/hooks';
 import { buildEmbedUrl, fetchDetails, fetchSeason, stillUrl } from '../lib/tmdb';
@@ -38,6 +36,11 @@ interface Playback {
 const ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)*vidrift\.(net|in)$/i;
 // Below this, a position is treated as "just started" rather than resumable.
 const RESUME_MIN_SECONDS = 8;
+// How long the top bar lingers after the last interaction while playing.
+const CONTROLS_IDLE_MS = 4000;
+// The embed's `vidrift:hold-controls` hook exists for parent chrome floating
+// over the player; it is only meaningful for a resting mouse pointer.
+const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -94,40 +97,59 @@ export function Player() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [provider, setProvider] = useState<string | null>(null);
   const [showControls, setShowControls] = useState(true);
-  const [prerollOpen, setPrerollOpen] = useState(false);
-  const adRequestedRef = useRef(false);
   const hideControlsTimer = useRef<number | null>(null);
+  const drawerOpenRef = useRef(drawerOpen);
+  const pausedRef = useRef(false);
+  const pointerOverBarRef = useRef(false);
+  // The embed announces `ui-hidden` while it is still prerolling, before its
+  // chrome has ever been on screen. Ignoring that keeps the app's bar up while
+  // the stream is being found.
+  const playerChromeSeenRef = useRef(false);
 
-  const resetControlsTimer = useCallback(() => {
-    setShowControls(true);
-    if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
-    hideControlsTimer.current = window.setTimeout(() => {
-      setShowControls(false);
-    }, 4000);
+  const clearControlsTimer = useCallback(() => {
+    if (hideControlsTimer.current) {
+      window.clearTimeout(hideControlsTimer.current);
+      hideControlsTimer.current = null;
+    }
   }, []);
 
-  useEffect(() => {
-    resetControlsTimer();
-    return () => {
-      if (hideControlsTimer.current) window.clearTimeout(hideControlsTimer.current);
-    };
-  }, [resetControlsTimer]);
+  // The top bar is the app's chrome around an embedded player that draws its
+  // own bars. It follows the player's chrome (`vidrift:ui-visible` /
+  // `vidrift:ui-hidden`), so a tap on the picture shows or dismisses both at
+  // once instead of leaving two sets of controls disagreeing with each other.
+  const armControlsTimer = useCallback(() => {
+    clearControlsTimer();
+    // Keep the bar up while the viewer is paused or picking an episode: both
+    // are moments where they are looking for a control, not for the picture.
+    if (pausedRef.current || drawerOpenRef.current) return;
+    hideControlsTimer.current = window.setTimeout(() => {
+      hideControlsTimer.current = null;
+      setShowControls(false);
+    }, CONTROLS_IDLE_MS);
+  }, [clearControlsTimer]);
 
-  // One pre-roll per session entry, rate-limited by the ad module. The native
-  // build shows an AdMob interstitial; browsers get the in-app overlay.
+  const revealControls = useCallback(() => {
+    setShowControls(true);
+    armControlsTimer();
+  }, [armControlsTimer]);
+
+  const dismissControls = useCallback(() => {
+    if (drawerOpenRef.current) return;
+    clearControlsTimer();
+    setShowControls(false);
+  }, [clearControlsTimer]);
+
   useEffect(() => {
-    if (!ready || adRequestedRef.current) return;
-    adRequestedRef.current = true;
-    if (!playbackAdAllowed(settings.adsEnabled)) return;
-    if (adsRunNatively()) {
-      void showInterstitialAd().then((shown) => {
-        if (shown) notePlaybackAd();
-      });
-    } else {
-      setPrerollOpen(true);
-      notePlaybackAd();
-    }
-  }, [ready, settings.adsEnabled]);
+    revealControls();
+    return clearControlsTimer;
+  }, [revealControls, clearControlsTimer]);
+
+  // Opening the episode drawer pins the bar; closing it hands control back to
+  // the idle timer.
+  useEffect(() => {
+    if (drawerOpen) revealControls();
+    else armControlsTimer();
+  }, [drawerOpen, revealControls, armControlsTimer]);
 
   const { data: details } = useAsync(() => fetchDetails(mediaType, id), [mediaType, id]);
   const activeSeason = useAsync<SeasonDetails | null>(
@@ -147,6 +169,7 @@ export function Player() {
   playbackRef.current = playback;
   const progressListRef = useRef(progress);
   progressListRef.current = progress;
+  drawerOpenRef.current = drawerOpen;
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const lastSaveRef = useRef(0);
   const nextTimerRef = useRef<number | null>(null);
@@ -155,6 +178,37 @@ export function Player() {
   const resumeDoneRef = useRef(true);
   const resumeInitRef = useRef(false);
   const pendingExitRef = useRef(false);
+
+  const postToPlayer = useCallback((message: Record<string, unknown>) => {
+    const frame = frameRef.current;
+    if (!frame?.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(message, '*');
+    } catch {
+      // The frame may still be on about:blank; the next event retries.
+    }
+  }, []);
+
+  // A pointer resting on the app's bar must not let the player's bars fade out
+  // underneath it (`vidrift:hold-controls` is the embed's hook for parent chrome
+  // floating over the player). Leaving the bar puts the idle timer back.
+  const holdPlayerControls = useCallback(
+    (hold: boolean) => {
+      if (!window.matchMedia(FINE_POINTER_QUERY).matches) return;
+      pointerOverBarRef.current = hold;
+      postToPlayer({ type: 'vidrift:hold-controls', hold });
+      if (!hold) revealControls();
+    },
+    [postToPlayer, revealControls],
+  );
+
+  // Releasing the hold is also how the app asks the player to put its own bars
+  // back, so a tap on the strip above the picture wakes one control surface
+  // rather than two half-awake ones.
+  const wakePlayerControls = useCallback(() => {
+    revealControls();
+    postToPlayer({ type: 'vidrift:hold-controls', hold: false });
+  }, [postToPlayer, revealControls]);
 
   const showTitle = details?.title || initialTitle || 'Now playing';
   const sourceTitle = source.title || initialTitle;
@@ -421,6 +475,26 @@ export function Player() {
       const data = asRecord(record.data) || record;
       const name = eventName(record);
 
+      // The player draws its own top/bottom bars and swallows every tap on the
+      // picture, so its chrome events are the only signal the app gets that a
+      // tap happened. Mirroring them is what makes one tap toggle both bars and
+      // what lets a tap dismiss them instead of waiting out the idle timer.
+      if (name === 'ui-visible') {
+        playerChromeSeenRef.current = true;
+        revealControls();
+        return;
+      }
+      if (name === 'ui-hidden') {
+        // A pointer resting on the top bar is the viewer using it, not idling.
+        if (playerChromeSeenRef.current && !pointerOverBarRef.current) dismissControls();
+        return;
+      }
+      if (name === 'paused' || name === 'unpaused') {
+        pausedRef.current = name === 'paused';
+        revealControls();
+        return;
+      }
+
       if (name === 'providers') {
         const list = Array.isArray(data.providers) ? data.providers : [];
         const current = typeof data.current === 'string' ? data.current : '';
@@ -582,6 +656,8 @@ export function Player() {
     saveNow,
     stopResume,
     toast,
+    revealControls,
+    dismissControls,
   ]);
 
   useEffect(() => {
@@ -665,9 +741,9 @@ export function Player() {
   return (
     <div
       className="player-page"
-      onClick={resetControlsTimer}
-      onTouchStart={resetControlsTimer}
-      onMouseMove={resetControlsTimer}
+      onClick={revealControls}
+      onTouchStart={revealControls}
+      onMouseMove={revealControls}
     >
       <div
         className="player-bg"
@@ -677,8 +753,13 @@ export function Player() {
             : undefined,
         }}
       />
-      {prerollOpen && <AdPreroll onClose={() => setPrerollOpen(false)} />}
-      <header className={`player-topbar ${showControls ? 'controls-visible' : 'controls-hidden'}`}>
+      <header
+        className={`player-topbar ${showControls ? 'controls-visible' : 'controls-hidden'}`}
+        aria-hidden={!showControls}
+        inert={!showControls}
+        onPointerEnter={() => holdPlayerControls(true)}
+        onPointerLeave={() => holdPlayerControls(false)}
+      >
         <div className="player-title">
           <button type="button" className="icon-button no-drag" aria-label="Back" onClick={goBack}>
             <ArrowLeft size={18} />
@@ -737,19 +818,29 @@ export function Player() {
       </header>
 
       {/* The embedded player swallows taps, so once the top bar auto-hides the
-          only ways out are hardware back or the always-visible exit button. */}
+          only ways out are hardware back or the always-visible exit button.
+          The strip below catches a tap on the (empty) top of the picture, which
+          is where a viewer reaching for the back button aims. */}
       {!showControls && (
-        <button
-          type="button"
-          className="player-float left"
-          aria-label="Exit player"
-          title="Exit player"
-          onTouchStart={(event) => event.stopPropagation()}
-          onMouseDown={(event) => event.stopPropagation()}
-          onClick={goBack}
-        >
-          <ArrowLeft size={19} />
-        </button>
+        <>
+          <button
+            type="button"
+            className="player-reveal"
+            aria-label="Show player controls"
+            onClick={wakePlayerControls}
+          />
+          <button
+            type="button"
+            className="player-float left"
+            aria-label="Exit player"
+            title="Exit player"
+            onTouchStart={(event) => event.stopPropagation()}
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={goBack}
+          >
+            <ArrowLeft size={19} />
+          </button>
+        </>
       )}
 
       <div className="player-stage">

@@ -7,12 +7,8 @@ import {
   ChevronRight,
   Clapperboard,
   Clock3,
-  Download,
   ExternalLink,
-  FileJson,
   Film,
-  ImageIcon,
-  Images,
   Info,
   Languages,
   ListVideo,
@@ -20,7 +16,7 @@ import {
   Star,
   Tv,
   X,
-} from 'lucide-react';
+} from '../components/Icons';
 import { useApp } from '../state/AppState';
 import { useAsync } from '../lib/hooks';
 import { hf } from '../lib/bridge';
@@ -42,7 +38,6 @@ import {
 } from '../lib/format';
 import type { MediaDetails, MediaType, SeasonDetails } from '../lib/types';
 import { MediaRow } from '../components/MediaRow';
-import { AdSlot } from '../components/AdSlot';
 import { ErrorState, InlineLoader } from '../components/States';
 
 type Tab = 'episodes' | 'more' | 'details';
@@ -108,13 +103,11 @@ export function Details() {
     () => fetchDetails(mediaType, id),
     [mediaType, id],
   );
-  const { progress, toggleWishlist, isWishlisted, toast } = useApp();
+  const { progress, toggleWishlist, isWishlisted } = useApp();
   const [season, setSeason] = useState<number | null>(null);
   const [activeEpisode, setActiveEpisode] = useState<{ season: number; episode: number } | null>(null);
   const [tab, setTab] = useState<Tab>('details');
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
-  const [downloadOpen, setDownloadOpen] = useState(false);
-  const [downloading, setDownloading] = useState<string | null>(null);
   const episodesRef = useRef<HTMLDivElement | null>(null);
 
   const seasonData = useAsync<SeasonDetails | null>(
@@ -179,16 +172,13 @@ export function Details() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setTrailerKey(null);
-        setDownloadOpen(false);
-      }
+      if (event.key === 'Escape') setTrailerKey(null);
     };
-    if (trailerKey || downloadOpen) {
+    if (trailerKey) {
       window.addEventListener('keydown', onKey);
       return () => window.removeEventListener('keydown', onKey);
     }
-  }, [trailerKey, downloadOpen]);
+  }, [trailerKey]);
 
   if (loading) return <DetailsSkeleton />;
 
@@ -251,62 +241,6 @@ export function Details() {
     setActiveEpisode({ season: seasonNumber, episode: episodeNumber });
     navigate(
       `/watch/tv/${details.id}?season=${seasonNumber}&episode=${episodeNumber}&title=${encodeURIComponent(name)}`,
-    );
-  };
-
-  const fileSlug =
-    details.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 60) || `haseebflix-${mediaType}-${details.id}`;
-
-  const saveDownload = async (label: string, action: () => Promise<{ ok: boolean; canceled?: boolean; error?: string }>) => {
-    setDownloading(label);
-    try {
-      const result = await action();
-      if (result.canceled) return;
-      if (!result.ok) {
-        toast(result.error || 'Download failed', 'error');
-        return;
-      }
-      setDownloadOpen(false);
-      toast(`Saved ${label.toLowerCase()} to disk`, 'success');
-    } finally {
-      setDownloading(null);
-    }
-  };
-
-  const savePoster = () => {
-    const url = posterUrl(details.posterPath, 'original');
-    if (!url) return;
-    void saveDownload('Poster', () =>
-      hf.download.url({ url, filename: `${fileSlug}-poster.jpg` }),
-    );
-  };
-
-  const saveBackdrop = () => {
-    const url = backdropUrl(details.backdropPath, 'original');
-    if (!url) return;
-    void saveDownload('Backdrop', () =>
-      hf.download.url({ url, filename: `${fileSlug}-backdrop.jpg` }),
-    );
-  };
-
-  const saveMetadata = () => {
-    const content = JSON.stringify(
-      {
-        app: 'Flickora',
-        exportedAt: new Date().toISOString(),
-        mediaType,
-        audio: audio.data?.ok ? audio.data : null,
-        media: details,
-      },
-      null,
-      2,
-    );
-    void saveDownload('Metadata', () =>
-      hf.download.text({ filename: `${fileSlug}-details.json`, content }),
     );
   };
 
@@ -420,9 +354,6 @@ export function Details() {
                     <Clapperboard size={16} /> Trailer
                   </button>
                 )}
-                <button type="button" className="button details-sec-btn" onClick={() => setDownloadOpen(true)}>
-                  <Download size={16} /> Download
-                </button>
                 {details.homepage && (
                   <a className="button details-sec-btn icon-only" href={details.homepage} target="_blank" rel="noreferrer" aria-label="Official website">
                     <ExternalLink size={16} />
@@ -612,7 +543,6 @@ export function Details() {
               </dl>
             </section>
 
-            <AdSlot placement="details" variant="wide" />
 
             {details.cast.length > 0 && (
               <section className="details-section">
@@ -780,89 +710,6 @@ export function Details() {
                 ))}
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {downloadOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Download options">
-          <div className="download-modal">
-            <div className="trailer-head">
-              <div>
-                <span className="eyebrow">Save offline</span>
-                <h3>{details.title}</h3>
-              </div>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Close download options"
-                onClick={() => setDownloadOpen(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <p className="download-intro">
-              Keep the artwork and metadata for this title on your device.
-            </p>
-
-            <div className="download-options">
-              <button
-                type="button"
-                className="download-option"
-                onClick={savePoster}
-                disabled={!details.posterPath || downloading !== null}
-              >
-                <span className="download-option-icon">
-                  <ImageIcon size={18} />
-                </span>
-                <span className="download-option-copy">
-                  <strong>{downloading === 'Poster' ? 'Saving poster…' : 'Poster'}</strong>
-                  <small>JPG · full resolution</small>
-                </span>
-                <Download size={16} />
-              </button>
-
-              <button
-                type="button"
-                className="download-option"
-                onClick={saveBackdrop}
-                disabled={!details.backdropPath || downloading !== null}
-              >
-                <span className="download-option-icon">
-                  <Images size={18} />
-                </span>
-                <span className="download-option-copy">
-                  <strong>{downloading === 'Backdrop' ? 'Saving backdrop…' : 'Backdrop'}</strong>
-                  <small>JPG · full resolution</small>
-                </span>
-                <Download size={16} />
-              </button>
-
-              <button
-                type="button"
-                className="download-option"
-                onClick={saveMetadata}
-                disabled={downloading !== null}
-              >
-                <span className="download-option-icon">
-                  <FileJson size={18} />
-                </span>
-                <span className="download-option-copy">
-                  <strong>{downloading === 'Metadata' ? 'Saving metadata…' : 'Details (JSON)'}</strong>
-                  <small>Title, cast, crew, episodes, and artwork paths</small>
-                </span>
-                <Download size={16} />
-              </button>
-            </div>
-
-            <p className="download-note">
-              <Info size={15} />
-              <span>
-                Video files cannot be saved. Flickora plays titles through the VidRift embed, which
-                streams the video and does not expose a downloadable file.
-              </span>
-            </p>
           </div>
         </div>
       )}

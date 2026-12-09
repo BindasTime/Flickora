@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, WifiOff } from 'lucide-react';
+import { Search, WifiOff } from './Icons';
 import { useApp } from '../state/AppState';
 import { BrandMark } from './Brand';
 import { WindowButtons } from './WindowButtons';

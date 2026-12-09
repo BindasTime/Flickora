@@ -156,14 +156,16 @@ export interface Settings {
   language: string;
   region: string;
   theme: ThemeId;
-  /** Translucent, high-blur "liquid glass" navigation chrome. */
-  glassNav: boolean;
   reduceMotion: boolean;
   blockPopups: boolean;
   autoplayNext: boolean;
   playerBranding: boolean;
-  /** Show sponsor banners and pre-roll ads. */
-  adsEnabled: boolean;
+  /** Set once the first-run taste sheet has been completed or skipped. */
+  onboarded: boolean;
+  /** ISO 639-1 codes the spotlight and suggestions prioritise (e.g. hi, en). */
+  preferredLanguages: string[];
+  /** TMDB genre ids used to build the "Picked for you" shelf. */
+  preferredGenres: number[];
 }
 
 export interface AppState {

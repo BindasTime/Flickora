@@ -1,4 +1,5 @@
 import { hf } from './bridge';
+import { titleScore } from './fuzzy';
 import type {
   CastMember,
   CrewMember,
@@ -337,6 +338,198 @@ export async function fetchLatestMovies(
         Boolean(item.posterPath) && Boolean(item.releaseDate) && item.releaseDate! <= today,
     ),
   };
+}
+
+/** Languages offered in the first-run taste sheet. */
+export const TASTE_LANGUAGES: { code: string; label: string; native: string }[] = [
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
+  { code: 'en', label: 'English', native: 'English' },
+  { code: 'bn', label: 'Bengali', native: 'বাংলা' },
+  { code: 'ta', label: 'Tamil', native: 'தமிழ்' },
+  { code: 'te', label: 'Telugu', native: 'తెలుగు' },
+  { code: 'ml', label: 'Malayalam', native: 'മലയാളം' },
+  { code: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ' },
+  { code: 'mr', label: 'Marathi', native: 'मराठी' },
+  { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
+  { code: 'ur', label: 'Urdu', native: 'اردو' },
+  { code: 'ko', label: 'Korean', native: '한국어' },
+  { code: 'ja', label: 'Japanese', native: '日本語' },
+  { code: 'es', label: 'Spanish', native: 'Español' },
+  { code: 'fr', label: 'French', native: 'Français' },
+  { code: 'tr', label: 'Turkish', native: 'Türkçe' },
+  { code: 'ar', label: 'Arabic', native: 'العربية' },
+];
+
+export function languageLabel(code: string): string {
+  return TASTE_LANGUAGES.find((entry) => entry.code === code)?.label || code.toUpperCase();
+}
+
+/** Human name for a TMDB genre id, falling back to the movie table. */
+export function genreName(id: number, type: MediaType = 'movie'): string {
+  return (
+    GENRES[type].find((genre) => genre.id === id)?.name ||
+    GENRES.movie.find((genre) => genre.id === id)?.name ||
+    'this genre'
+  );
+}
+
+export interface SpotlightOptions {
+  /** ISO 639-1 codes to prioritise, in order. Defaults to Hindi. */
+  languages?: string[];
+  limit?: number;
+}
+
+async function spotlightForLanguage(
+  language: string,
+  minVotes: number,
+  days: number,
+): Promise<MediaSummary[]> {
+  const today = isoDate(0);
+  const raw = await get<RawPaged>('discover/movie', {
+    page: 1,
+    sort_by: 'primary_release_date.desc',
+    with_original_language: language,
+    'primary_release_date.gte': isoDate(-days),
+    'primary_release_date.lte': today,
+    'vote_count.gte': minVotes,
+    include_adult: false,
+  });
+  return normalizePaged(raw, 'movie').items.filter(
+    (item) =>
+      !item.adult &&
+      item.originalLanguage === language &&
+      Boolean(item.releaseDate) &&
+      item.releaseDate! <= today &&
+      Boolean(item.posterPath || item.backdropPath) &&
+      item.voteCount >= minVotes,
+  );
+}
+
+/**
+ * Newest films from the viewer's languages that are already out and therefore
+ * playable. Each language is queried separately and merged round-robin by
+ * release date, so a single prolific industry cannot crowd out the others.
+ * Votes are required so the shelf holds real releases, and the window widens
+ * (then relaxes) until it is full.
+ */
+export async function fetchSpotlightMovies({
+  languages = [],
+  limit = 10,
+}: SpotlightOptions = {}): Promise<MediaSummary[]> {
+  const wanted = [...new Set(languages.filter(Boolean))].slice(0, 4);
+  const targets = wanted.length ? wanted : ['hi'];
+  const pools = new Map<string, MediaSummary[]>();
+
+  for (const language of targets) {
+    pools.set(
+      language,
+      await spotlightForLanguage(language, 10, 240).catch(() => []),
+    );
+  }
+  // A quiet language gets a wider window before its votes are relaxed.
+  for (const language of targets) {
+    if ((pools.get(language) || []).length >= 3) continue;
+    pools.set(
+      language,
+      await spotlightForLanguage(language, 10, 760).catch(() => pools.get(language) || []),
+    );
+  }
+  for (const language of targets) {
+    if ((pools.get(language) || []).length >= 1) continue;
+    pools.set(
+      language,
+      await spotlightForLanguage(language, 3, 760).catch(() => pools.get(language) || []),
+    );
+  }
+
+  const seen = new Set<number>();
+  const items: MediaSummary[] = [];
+  const cursors = new Map<string, number>(targets.map((language) => [language, 0]));
+  let moved = true;
+  while (items.length < limit && moved) {
+    moved = false;
+    for (const language of targets) {
+      const pool = pools.get(language) || [];
+      const cursor = cursors.get(language) || 0;
+      if (cursor >= pool.length) continue;
+      const item = pool[cursor];
+      cursors.set(language, cursor + 1);
+      moved = true;
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      items.push(item);
+      if (items.length >= limit) break;
+    }
+  }
+
+  // Still short: other languages are allowed only when the title is huge.
+  if (items.length < limit) {
+    try {
+      const raw = await get<RawPaged>('discover/movie', {
+        page: 1,
+        sort_by: 'popularity.desc',
+        'primary_release_date.gte': isoDate(-730),
+        'primary_release_date.lte': isoDate(0),
+        'vote_count.gte': 500,
+        include_adult: false,
+      });
+      for (const item of normalizePaged(raw, 'movie').items) {
+        if (items.length >= limit) break;
+        if (seen.has(item.id) || !item.posterPath) continue;
+        seen.add(item.id);
+        items.push(item);
+      }
+    } catch {
+      // Offline: keep whatever the chosen languages produced.
+    }
+  }
+
+  return items.slice(0, limit);
+}
+
+export async function searchForgiving(query: string): Promise<MediaSummary[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 4) return [];
+
+  // Prefixes most likely to survive the typo: drop the tail, then try the first
+  // word, then a short stem. Duplicates collapse; a few calls at most.
+  const stems: string[] = [];
+  const add = (value: string) => {
+    const stem = value.trim();
+    if (stem.length >= 3 && !stems.includes(stem)) stems.push(stem);
+  };
+  add(trimmed.slice(0, Math.max(3, trimmed.length - 2)));
+  add(trimmed.slice(0, Math.max(3, trimmed.length - 3)));
+  if (trimmed.includes(' ')) {
+    const words = trimmed.split(' ');
+    const first = words[0];
+    const last = words[words.length - 1];
+    add(first.slice(0, Math.max(3, first.length - 2)));
+    // The tail word often survives a garbled first word ("strnger things").
+    if (last.length >= 4) add(last);
+  }
+  add(trimmed.slice(0, 5));
+
+  for (const stem of stems.slice(0, 4)) {
+    let result;
+    try {
+      result = await searchMedia('multi', stem, 1);
+    } catch {
+      continue;
+    }
+    const scored = result.items
+      .map((item) => ({ item, score: titleScore(trimmed, item.title) }))
+      .filter((entry) => entry.score >= 0.62)
+      // Ties are common at this distance: the famous title has the votes.
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.item.voteCount - a.item.voteCount ||
+          b.item.popularity - a.item.popularity,
+      );
+    if (scored.length) return scored.slice(0, 8).map((entry) => entry.item);
+  }
+  return [];
 }
 
 export async function searchMedia(

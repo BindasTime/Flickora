@@ -9,7 +9,7 @@ import {
   MapPin,
   Settings,
   Tv,
-} from 'lucide-react';
+} from './Icons';
 import { useApp } from '../state/AppState';
 
 const nav: {

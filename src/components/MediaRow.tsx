@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from './Icons';
 import { useRef, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { MediaSummary } from '../lib/types';
@@ -14,9 +14,11 @@ interface MediaRowProps {
   ranked?: boolean;
   subtitle?: string;
   rankStart?: number;
+  /** Reason text keyed by `${mediaType}-${id}` for suggestion shelves. */
+  reasons?: Record<string, string>;
 }
 
-export function MediaRow({ title, items, loading, seeAllTo, ranked, subtitle, rankStart = 1 }: MediaRowProps) {
+export function MediaRow({ title, items, loading, seeAllTo, ranked, subtitle, rankStart = 1, reasons }: MediaRowProps) {
   const { settings } = useApp();
   const scroller = useRef<HTMLDivElement | null>(null);
 
@@ -62,6 +64,7 @@ export function MediaRow({ title, items, loading, seeAllTo, ranked, subtitle, ra
                 media={item}
                 rank={ranked ? rankStart + index : undefined}
                 className={ranked ? 'ranked hf-card-reveal' : 'hf-card-reveal'}
+                reason={reasons?.[`${item.mediaType}-${item.id}`]}
                 style={{ '--stagger': Math.min(index, 8) } as CSSProperties}
               />
             ))}

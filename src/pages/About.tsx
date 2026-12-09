@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   Clapperboard,
   Database,
-  Download,
   Film,
   Github,
   Globe2,
@@ -17,7 +16,7 @@ import {
   ShieldCheck,
   Sparkles,
   WifiOff,
-} from 'lucide-react';
+} from '../components/Icons';
 import { hf } from '../lib/bridge';
 import { useApp } from '../state/AppState';
 import { BrandMark, Wordmark } from '../components/Brand';
@@ -65,11 +64,6 @@ const FEATURES = [
     text: 'Browse seasons, read episode synopses, and see how far you got.',
   },
   {
-    icon: Download,
-    title: 'Save offline',
-    text: 'Download posters, backdrops, and a full metadata JSON for any title.',
-  },
-  {
     icon: WifiOff,
     title: 'Offline-first cache',
     text: 'Metadata is cached on disk and served stale when the network drops.',
@@ -93,7 +87,6 @@ const DESKTOP_FACTS = [
   ['Metadata', 'TMDB REST API v3'],
   ['Playback', 'VidRift embed player'],
   ['Filters', 'Category, genre, origin country, dual audio'],
-  ['Downloads', 'Poster, backdrop, metadata JSON'],
   ['Data folder', 'Flickora App Storage'],
 ];
 

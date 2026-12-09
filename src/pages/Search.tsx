@@ -1,14 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Clock3, Search as SearchIcon, Sparkles, Trash2, TrendingUp, X } from 'lucide-react';
+import {
+  ChevronRight,
+  Clock3,
+  Film,
+  Search as SearchIcon,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+  X,
+} from '../components/Icons';
 import { MediaCard } from '../components/MediaCard';
-import { AdSlot } from '../components/AdSlot';
 import { GridSkeleton } from '../components/Skeletons';
 import { EmptyState, ErrorState } from '../components/States';
 import { useApp } from '../state/AppState';
 import { useAsync, useDebounced, useInfinite, useInfiniteScroll } from '../lib/hooks';
-import { fetchList, searchMedia } from '../lib/tmdb';
+import { fetchList, posterUrl, searchForgiving, searchMedia } from '../lib/tmdb';
 import { findMoviesByDescription, isAiEnabled } from '../lib/ai';
+import { formatScore, mediaLabel, yearOf } from '../lib/format';
+import { didYouMean, rankTitles } from '../lib/fuzzy';
 import type { MediaSummary } from '../lib/types';
 
 type Tab = 'multi' | 'movie' | 'tv';
@@ -24,6 +34,21 @@ const AI_EXAMPLES = [
   { label: 'Space survival', text: 'a crew fighting to survive on a derelict spaceship' },
   { label: 'Feel-good classic', text: 'a feel-good underdog story about chasing a dream' },
 ];
+
+/** Wraps the literal part of the title the user typed, so suggestions read fast. */
+function highlightTitle(title: string, fragment: string) {
+  const needle = fragment.trim();
+  if (needle.length < 2) return title;
+  const index = title.toLowerCase().indexOf(needle.toLowerCase());
+  if (index < 0) return title;
+  return (
+    <>
+      {title.slice(0, index)}
+      <mark>{title.slice(index, index + needle.length)}</mark>
+      {title.slice(index + needle.length)}
+    </>
+  );
+}
 
 function interleave(a: MediaSummary[], b: MediaSummary[]): MediaSummary[] {
   const out: MediaSummary[] = [];
@@ -47,7 +72,12 @@ export function Search() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiResults, setAiResults] = useState<MediaSummary[] | null>(null);
   const [aiNotice, setAiNotice] = useState('');
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<MediaSummary[]>([]);
+  const [suggestIndex, setSuggestIndex] = useState(-1);
+  const blurTimer = useRef(0);
   const debouncedQuery = useDebounced(query.trim(), 420);
+  const typedQuery = useDebounced(input.trim(), 240);
   const enabled = debouncedQuery.length >= 2;
 
   useEffect(() => {
@@ -70,6 +100,133 @@ export function Search() {
     () => interleave(trendingMovies.data?.items || [], trendingTv.data?.items || []).slice(0, 12),
     [trendingMovies.data, trendingTv.data],
   );
+
+  // A local catalogue sample powers typo-tolerant suggestions: TMDB's search is
+  // close to exact, so a misspelling needs our own ranking to still land. Popular
+  // plus all-time greats keeps classics like Inception in reach.
+  const popularMovies = useAsync(() => fetchList('movie', 'popular'), []);
+  const popularTv = useAsync(() => fetchList('tv', 'popular'), []);
+  const topMovies = useAsync(() => fetchList('movie', 'top_rated'), []);
+  const topTv = useAsync(() => fetchList('tv', 'top_rated'), []);
+  const suggestionPool = useMemo(() => {
+    const seen = new Set<string>();
+    const pool: MediaSummary[] = [];
+    for (const item of [
+      ...trending,
+      ...(popularMovies.data?.items || []),
+      ...(popularTv.data?.items || []),
+      ...(topMovies.data?.items || []),
+      ...(topTv.data?.items || []),
+    ]) {
+      const key = `${item.mediaType}-${item.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pool.push(item);
+    }
+    return pool;
+  }, [trending, popularMovies.data, popularTv.data, topMovies.data, topTv.data]);
+
+  const typedLength = input.trim().length;
+  // Stays open while the debounce catches up, so the list never flickers.
+  const suggestable = suggestOpen && typedLength >= 2;
+
+  useEffect(() => {
+    if (!suggestable) {
+      setSuggestions([]);
+      setSuggestIndex(-1);
+      return undefined;
+    }
+    let cancelled = false;
+    const local = rankTitles(typedQuery, suggestionPool, (item) => item.title, 6).map(
+      (entry) => entry.item,
+    );
+    // Show the local hits immediately, then let the network refine them.
+    setSuggestions(local);
+    setSuggestIndex(-1);
+
+    // A spelling close to a known title is searched as that title, which is how a
+    // typo still returns the real catalogue entry rather than a hunch.
+    const correction = didYouMean(typedQuery, suggestionPool, (item) => item.title);
+
+    const merge = (groups: MediaSummary[][]) => {
+      const merged: MediaSummary[] = [];
+      const seen = new Set<string>();
+      for (const item of groups.flat()) {
+        const key = `${item.mediaType}-${item.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(item);
+      }
+      return merged.slice(0, 6);
+    };
+
+    Promise.all([
+      searchMedia('multi', typedQuery, 1).catch(() => null),
+      correction && correction.item.title !== typedQuery
+        ? searchMedia('multi', correction.item.title, 1).catch(() => null)
+        : Promise.resolve(null),
+      searchForgiving(typedQuery).catch(() => []),
+    ]).then(([exact, fixed, forgiving]) => {
+      if (cancelled) return;
+      setSuggestions(
+        merge([
+          exact ? exact.items : [],
+          fixed ? fixed.items : [],
+          forgiving || [],
+          local,
+        ]),
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [suggestable, typedQuery, suggestionPool]);
+
+  // While the grid is empty, look for a corrected title: first among the cached
+  // catalogue, then through the forgiving search when the cache has no idea.
+  const [networkNearMiss, setNetworkNearMiss] = useState<MediaSummary | null>(null);
+  const emptyGrid = enabled && !list.loading && list.items.length === 0;
+  const guess = useMemo(
+    () =>
+      emptyGrid
+        ? (didYouMean(debouncedQuery, suggestionPool, (item) => item.title)?.item ?? null)
+        : null,
+    [emptyGrid, debouncedQuery, suggestionPool],
+  );
+
+  useEffect(() => {
+    if (!emptyGrid || guess) {
+      setNetworkNearMiss(null);
+      return undefined;
+    }
+    let cancelled = false;
+    searchForgiving(debouncedQuery)
+      .then((items) => {
+        if (!cancelled) setNetworkNearMiss(items[0] || null);
+      })
+      .catch(() => {
+        if (!cancelled) setNetworkNearMiss(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [emptyGrid, guess, debouncedQuery]);
+
+  const nearMiss = guess ?? networkNearMiss;
+
+  const openSuggestion = (media: MediaSummary) => {
+    addRecentSearch(media.title);
+    setSuggestOpen(false);
+    setSuggestions([]);
+    setSuggestIndex(-1);
+    navigate(`/title/${media.mediaType}/${media.id}`);
+  };
+
+  const closeSuggest = () => {
+    setSuggestOpen(false);
+    setSuggestIndex(-1);
+  };
 
   const submit = (value: string) => {
     const trimmed = value.trim();
@@ -145,42 +302,131 @@ export function Search() {
         </div>
       </header>
 
-      <form
-        className="search-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit(input);
-        }}
-        role="search"
-      >
-        <SearchIcon size={20} />
-        <input
-          ref={inputRef}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          placeholder="Search movies or TV shows…"
-          aria-label="Search movies and TV shows"
-          spellCheck={false}
-          autoComplete="off"
-        />
-        {input && (
-          <button
-            type="button"
-            className="search-clear"
-            aria-label="Clear search"
-            onClick={() => {
-              setInput('');
-              submit('');
-              inputRef.current?.focus();
+      <div className="search-field">
+        <form
+          className="search-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            closeSuggest();
+            submit(input);
+          }}
+          role="search"
+        >
+          <SearchIcon size={20} />
+          <input
+            ref={inputRef}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onFocus={() => setSuggestOpen(true)}
+            onBlur={() => {
+              window.clearTimeout(blurTimer.current);
+              blurTimer.current = window.setTimeout(() => setSuggestOpen(false), 140);
             }}
-          >
-            <X size={16} />
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                closeSuggest();
+                return;
+              }
+              if (!suggestions.length) return;
+              if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                setSuggestIndex((current) => (current + 1) % suggestions.length);
+              } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                setSuggestIndex((current) =>
+                  current <= 0 ? suggestions.length - 1 : current - 1,
+                );
+              } else if (event.key === 'Enter' && suggestIndex >= 0) {
+                event.preventDefault();
+                const picked = suggestions[suggestIndex];
+                if (picked) openSuggestion(picked);
+              }
+            }}
+            placeholder="Search movies or TV shows…"
+            aria-label="Search movies and TV shows"
+            aria-autocomplete="list"
+            aria-expanded={suggestable && suggestions.length > 0}
+            aria-controls="search-suggestions"
+            spellCheck={false}
+            autoComplete="off"
+          />
+          {input && (
+            <button
+              type="button"
+              className="search-clear"
+              aria-label="Clear search"
+              onClick={() => {
+                setInput('');
+                closeSuggest();
+                submit('');
+                inputRef.current?.focus();
+              }}
+            >
+              <X size={16} />
+            </button>
+          )}
+          <button type="submit" className="button primary search-submit">
+            Search
           </button>
+        </form>
+
+        {suggestable && suggestions.length > 0 && (
+          <div
+            className="search-suggest"
+            id="search-suggestions"
+            role="listbox"
+            aria-label="Title suggestions"
+            onPointerDown={() => window.clearTimeout(blurTimer.current)}
+          >
+            {suggestions.map((media, position) => {
+              const poster = posterUrl(media.posterPath, 'w92');
+              const year = yearOf(media.releaseDate);
+              const meta = [
+                year,
+                mediaLabel(media.mediaType),
+                media.voteAverage > 0 ? `★ ${formatScore(media.voteAverage)}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              return (
+                <button
+                  key={`${media.mediaType}-${media.id}`}
+                  type="button"
+                  role="option"
+                  aria-selected={position === suggestIndex}
+                  className={`search-suggest-item${position === suggestIndex ? ' active' : ''}`}
+                  onClick={() => openSuggestion(media)}
+                >
+                  {poster ? (
+                    <img className="search-suggest-thumb" src={poster} alt="" loading="lazy" />
+                  ) : (
+                    <span className="search-suggest-thumb empty" aria-hidden="true">
+                      <Film size={16} />
+                    </span>
+                  )}
+                  <span className="search-suggest-copy">
+                    <strong className="search-suggest-title">
+                      {highlightTitle(media.title, input)}
+                    </strong>
+                    <span className="search-suggest-meta">{meta}</span>
+                  </span>
+                  <ChevronRight size={15} className="search-suggest-go" aria-hidden="true" />
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className="search-suggest-all"
+              onClick={() => {
+                closeSuggest();
+                submit(input);
+              }}
+            >
+              <SearchIcon size={14} /> See all results for “{input.trim()}”
+            </button>
+          </div>
         )}
-        <button type="submit" className="button primary search-submit">
-          Search
-        </button>
-      </form>
+      </div>
 
       <section className="search-block ai-find" aria-labelledby="ai-find-title">
         <div className="ai-find-head">
@@ -253,7 +499,6 @@ export function Search() {
         )}
       </section>
 
-      <AdSlot placement="search" />
 
       {!hasQuery ? (
         <>
@@ -346,18 +591,33 @@ export function Search() {
             <EmptyState
               icon={<SearchIcon size={26} />}
               title={`No matches for “${debouncedQuery}”`}
-              message="Check the spelling or try a different title."
+              message={
+                nearMiss
+                  ? 'The spelling did not match anything, but this looks close.'
+                  : 'Check the spelling or try a different title.'
+              }
               action={
-                <button
-                  type="button"
-                  className="button glass"
-                  onClick={() => {
-                    const fallback = tab === 'tv' ? 'movie' : 'tv';
-                    setTab(fallback);
-                  }}
-                >
-                  Search {tab === 'tv' ? 'movies' : 'TV shows'} instead
-                </button>
+                <div className="search-empty-actions">
+                  {nearMiss && (
+                    <button
+                      type="button"
+                      className="button primary"
+                      onClick={() => openSuggestion(nearMiss)}
+                    >
+                      Did you mean “{nearMiss.title}”?
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="button glass"
+                    onClick={() => {
+                      const fallback = tab === 'tv' ? 'movie' : 'tv';
+                      setTab(fallback);
+                    }}
+                  >
+                    Search {tab === 'tv' ? 'movies' : 'TV shows'} instead
+                  </button>
+                </div>
               }
             />
           ) : (

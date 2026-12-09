@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Info, Play, Star } from 'lucide-react';
+import { Info, Play, Star } from './Icons';
 import type { MediaSummary } from '../lib/types';
 import { posterUrl } from '../lib/tmdb';
 import { formatScore, yearOf } from '../lib/format';
@@ -11,6 +11,8 @@ interface MediaCardProps {
   className?: string;
   showMeta?: boolean;
   style?: CSSProperties;
+  /** Why this title is being suggested, shown under the caption. */
+  reason?: string;
 }
 
 function ratingClass(score: number) {
@@ -20,7 +22,7 @@ function ratingClass(score: number) {
   return 'none';
 }
 
-export function MediaCard({ media, rank, className = '', showMeta = true, style }: MediaCardProps) {
+export function MediaCard({ media, rank, className = '', showMeta = true, style, reason }: MediaCardProps) {
   const navigate = useNavigate();
   const [broken, setBroken] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -110,6 +112,7 @@ export function MediaCard({ media, rank, className = '', showMeta = true, style 
         <div className="poster-caption">
           <span className="poster-title">{media.title}</span>
           <span className="poster-meta">{meta}</span>
+          {reason && <span className="poster-reason">{reason}</span>}
         </div>
       )}
     </article>

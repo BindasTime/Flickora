@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlertTriangle, Clapperboard, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Clapperboard, RefreshCw } from './Icons';
 import { LottieView } from './LottieView';
 import loaderLottie from '../assets/loader-lottie.json';
 

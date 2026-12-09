@@ -1,7 +1,7 @@
 {
   "name": "haseebflix-mobile",
   "productName": "Flickora",
-  "version": "2.1.0",
+  "version": "2.4.0",
   "description": "Flickora mobile app for movies and TV series",
   "private": true,
   "type": "module",
@@ -10,18 +10,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "freebuff:smoke": "node scripts/freebuff-chat.mjs",
-    "admob:setup": "node scripts/admob-setup.mjs",
-    "admob:check": "node scripts/admob-setup.mjs --check",
     "cap:sync": "npx cap sync android",
-    "build:apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug && cd .. && mkdir -p release && cp android/app/build/outputs/apk/debug/app-debug.apk release/Flickora-v2.1.0-debug.apk",
-    "build:release": "npm run build && npx cap sync android && cd android && ./gradlew assembleRelease bundleRelease && cd .. && mkdir -p release && cp android/app/build/outputs/apk/release/app-release.apk release/Flickora-v2.1.0.apk && cp android/app/build/outputs/bundle/release/app-release.aab release/Flickora-v2.1.0.aab",
+    "build:apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug && cd .. && mkdir -p release && cp android/app/build/outputs/apk/debug/app-debug.apk release/Flickora-v2.4.0-debug.apk",
+    "build:release": "npm run build && npx cap sync android && cd android && ./gradlew assembleRelease bundleRelease && cd .. && mkdir -p release && cp android/app/build/outputs/apk/release/app-release.apk release/Flickora-v2.4.0.apk && cp android/app/build/outputs/bundle/release/app-release.aab release/Flickora-v2.4.0.aab",
     "build:apk:release": "npm run build:release"
   },
   "dependencies": {
-    "@capacitor-community/admob": "^8.5.0",
     "@capacitor/core": "^8.6.0",
     "lottie-web": "^5.13.0",
-    "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.0"

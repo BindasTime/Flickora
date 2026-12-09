@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock3, Play, X } from 'lucide-react';
+import { Clock3, Play, X } from './Icons';
 import type { ProgressItem } from '../lib/types';
 import { backdropUrl, posterUrl } from '../lib/tmdb';
 import { episodeCode, timeAgo } from '../lib/format';

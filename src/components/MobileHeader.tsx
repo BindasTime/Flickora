@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, Settings, WifiOff } from 'lucide-react';
+import { ArrowLeft, Search, Settings, WifiOff } from './Icons';
 import { HeaderMark } from './Brand';
 import { useApp } from '../state/AppState';
 

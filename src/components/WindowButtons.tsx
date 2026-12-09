@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, Minus, Square, X } from 'lucide-react';
+import { Copy, Minus, Square, X } from './Icons';
 import { hf } from '../lib/bridge';
 
 export function WindowButtons({ className = '' }: { className?: string }) {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bookmark, Play, Star } from 'lucide-react';
+import { Bookmark, Play, Star } from './Icons';
 import type { MediaSummary } from '../lib/types';
 import { backdropUrl, posterUrl } from '../lib/tmdb';
 import { formatScore, yearOf } from '../lib/format';
@@ -20,11 +20,19 @@ function circularOffset(target: number, active: number, total: number): number {
 
 const DRAG_STEP_PX = 165;
 
-export function Hero({ items, loading }: { items: MediaSummary[]; loading?: boolean }) {
+export function Hero({
+  items,
+  loading,
+  eyebrow,
+}: {
+  items: MediaSummary[];
+  loading?: boolean;
+  eyebrow?: string;
+}) {
   const navigate = useNavigate();
   const { settings, toggleWishlist, isWishlisted } = useApp();
   const slides = useMemo(
-    () => items.filter((item) => item.backdropPath || item.posterPath).slice(0, 5),
+    () => items.filter((item) => item.backdropPath || item.posterPath).slice(0, 10),
     [items],
   );
   const [index, setIndex] = useState(0);
@@ -224,12 +232,10 @@ export function Hero({ items, loading }: { items: MediaSummary[]; loading?: bool
         </div>
 
         <div className="hero-content hero-details-panel" key={media.id}>
-          <div className="hero-title-row">
-            <h1 className="hero-title">{media.title}</h1>
-            <p className="hero-overview">
-              {media.overview || 'A mysterious story of discovery, secrets and excitement.'}
-            </p>
-          </div>
+          {/* The artwork carries the spotlight; the title stays for the outline
+              and for screen readers without adding type to the poster wall. */}
+          <h1 className="sr-only">{media.title}</h1>
+          {eyebrow && <span className="hero-eyebrow">{eyebrow}</span>}
           <div className="hero-meta">
             {match > 0 && <span className="match">{match}% Match</span>}
             {year && <span>{year}</span>}

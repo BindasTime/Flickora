@@ -1,8 +1,7 @@
 /* ==========================================================================
    Flickora — polish layer
    Loaded after global.css and mobile.css. Adds the cinematic ambient
-   background, glass chrome, warmer coral accents, refined type and the
-   advertising surfaces.
+   background, glass chrome, warmer coral accents and refined type.
    ========================================================================== */
 
 :root {
@@ -19,8 +18,8 @@
   --glow-primary: 0 14px 34px -14px rgba(255, 106, 92, 0.6);
   --glass-stroke: rgba(255, 255, 255, 0.08);
   --glass-fill: rgba(255, 255, 255, 0.045);
-  --dock-h: 64px;
-  --dock-gap: 10px;
+  --dock-h: 68px;
+  --dock-gap: 12px;
 }
 
 /* ---------- Ambient canvas ---------- */
@@ -37,27 +36,30 @@
   padding-bottom: calc(var(--dock-h) + var(--dock-gap) + var(--safe-bottom) + 26px);
 }
 
-/* Native AdMob banner sits between the content and the floating dock. */
-.has-native-ads .mobile-main-scroll {
-  padding-bottom: calc(var(--dock-h) + var(--dock-gap) + var(--safe-bottom) + 118px);
-}
-
 .toasts {
   bottom: calc(var(--dock-h) + var(--dock-gap) + var(--safe-bottom) + 14px);
 }
 
-.has-native-ads .toasts {
-  bottom: calc(var(--dock-h) + var(--dock-gap) + var(--safe-bottom) + 96px);
-}
 
 /* ---------- Top app bar ---------- */
 
+/* Faded, never a solid panel: the bar is a scrim that dissolves into the
+   content scrolling beneath it. */
 .mobile-header.scrolled {
-  background: linear-gradient(180deg, rgba(9, 9, 13, 0.94), rgba(9, 9, 13, 0.78));
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border-bottom-color: rgba(255, 255, 255, 0.06);
-  box-shadow: 0 12px 30px -24px rgba(0, 0, 0, 0.95);
+  background: linear-gradient(
+    180deg,
+    rgba(7, 7, 11, 0.92) 0%,
+    rgba(7, 7, 11, 0.62) 62%,
+    rgba(7, 7, 11, 0) 100%
+  );
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.mobile-header .mobile-subpage-title,
+.mobile-header .brand-title {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
 }
 
 .brand-title {
@@ -571,61 +573,6 @@
   box-shadow: 0 0 18px -4px rgba(255, 106, 92, 0.6);
 }
 
-/* ---------- Bottom dock ---------- */
-
-.mobile-bottom-nav {
-  left: 12px;
-  right: 12px;
-  bottom: calc(var(--dock-gap) + var(--safe-bottom));
-  max-width: 560px;
-  margin-inline: auto;
-  height: var(--dock-h);
-  padding: 0 4px;
-  padding-bottom: 0;
-  border: 1px solid var(--glass-stroke);
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(27, 27, 35, 0.72), rgba(12, 12, 17, 0.82));
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  box-shadow:
-    0 22px 48px -20px rgba(0, 0, 0, 0.92),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.bottom-nav-item {
-  gap: 3px;
-  border-radius: 18px;
-}
-
-.bottom-nav-icon-wrap {
-  width: 56px;
-  height: 30px;
-}
-
-.bottom-nav-indicator {
-  background: linear-gradient(180deg, rgba(255, 122, 95, 0.26), rgba(255, 61, 110, 0.1));
-  box-shadow: inset 0 0 0 1px rgba(255, 122, 95, 0.18);
-}
-
-.bottom-nav-item.active .bottom-nav-icon {
-  color: #ffb09d;
-  filter: drop-shadow(0 0 10px rgba(255, 106, 92, 0.55));
-}
-
-.bottom-nav-label {
-  font-size: 10.5px;
-  letter-spacing: 0.01em;
-}
-
-.bottom-nav-item.active .bottom-nav-label {
-  color: #fff;
-}
-
-.bottom-nav-badge {
-  background: var(--brand-gradient);
-  box-shadow: 0 4px 12px -2px rgba(255, 61, 110, 0.7);
-}
-
 /* ---------- Skeletons ---------- */
 
 .shimmer {
@@ -635,219 +582,6 @@
 .shimmer::after {
   background: linear-gradient(90deg, transparent, rgba(255, 180, 155, 0.09), transparent);
   animation-duration: 1.25s;
-}
-
-/* ---------- Advertising ---------- */
-
-.ad-slot {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  margin: 18px 0;
-  padding: 12px 14px 14px;
-  border: 1px solid var(--glass-stroke);
-  border-radius: 20px;
-  background:
-    radial-gradient(120% 160% at 0% 0%, rgba(255, 122, 95, 0.14), transparent 62%),
-    radial-gradient(120% 160% at 100% 100%, rgba(116, 94, 255, 0.12), transparent 60%),
-    rgba(255, 255, 255, 0.028);
-  overflow: hidden;
-}
-
-.ad-slot-badge {
-  grid-column: 1 / -1;
-  margin-bottom: -2px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
-}
-
-.ad-slot-art {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--brand-gradient);
-  color: #fff;
-  box-shadow: var(--glow-primary);
-}
-
-.ad-slot-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.ad-slot-copy strong {
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.ad-slot-copy span {
-  font-size: 11px;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.52);
-}
-
-.ad-slot-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.09);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 650;
-  white-space: nowrap;
-  transition: background-color var(--duration-short) var(--motion-standard);
-}
-
-.ad-slot-cta:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.page-body > .ad-slot {
-  margin-inline: 0;
-}
-
-/* Pre-roll overlay (browser build) */
-
-.ad-preroll {
-  position: fixed;
-  inset: 0;
-  z-index: 220;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background:
-    radial-gradient(90% 70% at 20% 0%, rgba(255, 122, 95, 0.2), transparent 60%),
-    radial-gradient(80% 60% at 100% 100%, rgba(116, 94, 255, 0.18), transparent 60%),
-    #05050a;
-  animation: hf-fade-in 0.25s ease;
-}
-
-.ad-preroll-glow {
-  position: absolute;
-  width: min(520px, 90%);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 106, 92, 0.18), transparent 65%);
-  filter: blur(30px);
-  pointer-events: none;
-}
-
-.ad-preroll-card {
-  position: relative;
-  width: min(420px, 100%);
-  padding: 20px;
-  border: 1px solid var(--glass-stroke);
-  border-radius: 26px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 45%),
-    rgba(16, 16, 22, 0.94);
-  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.9);
-  text-align: center;
-}
-
-.ad-preroll-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
-}
-
-.ad-preroll-badge {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
-}
-
-.ad-preroll-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.ad-preroll-art {
-  display: grid;
-  place-items: center;
-  width: 74px;
-  height: 74px;
-  margin: 0 auto 16px;
-  border-radius: 24px;
-  background: var(--brand-gradient);
-  color: #fff;
-  box-shadow: 0 20px 45px -16px rgba(255, 106, 92, 0.8);
-}
-
-.ad-preroll-card h2 {
-  margin-bottom: 6px;
-  font-size: 19px;
-  font-weight: 750;
-  letter-spacing: -0.025em;
-}
-
-.ad-preroll-card p {
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.58);
-}
-
-.ad-preroll-bar {
-  height: 3px;
-  margin: 18px 0 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-
-.ad-preroll-bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--brand-gradient);
-  transform-origin: left;
-  transition: transform 1s linear;
-}
-
-.ad-preroll-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-@media (max-width: 420px) {
-  .ad-slot-cta {
-    grid-column: 1 / -1;
-    justify-self: stretch;
-    justify-content: center;
-  }
-
-  .ad-slot-copy span {
-    display: -webkit-box;
-    line-clamp: 2;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
 }
 
 /* ---------- Motion preferences ---------- */
@@ -995,70 +729,15 @@ html[data-reduce-motion="true"] .hf-fade-img {
   box-shadow: 0 0 18px -4px rgba(var(--accent-rgb), 0.6);
 }
 
-.bottom-nav-indicator {
-  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.26), rgba(var(--accent-2-rgb), 0.1));
-  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.18);
-}
-
-.bottom-nav-item.active .bottom-nav-icon {
-  color: var(--md-primary);
-  filter: drop-shadow(0 0 10px rgba(var(--accent-rgb), 0.55));
-}
-
-.bottom-nav-badge {
-  box-shadow: 0 4px 12px -2px rgba(var(--accent-2-rgb), 0.7);
-}
-
 .hero-brand-tag svg {
   color: var(--md-primary);
 }
 
-/* ---------- Optional liquid-glass navigation ---------- */
+/* ---------- Navigation chrome (single, always-on style) ---------- */
 
-:root[data-glass-nav="true"] .mobile-bottom-nav {
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: linear-gradient(180deg, rgba(28, 28, 38, 0.55), rgba(10, 10, 16, 0.66));
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  box-shadow:
-    0 24px 60px -18px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
-
-:root[data-glass-nav="true"] .bottom-nav-item,
-:root[data-glass-nav="true"] .bottom-nav-icon,
-:root[data-glass-nav="true"] .bottom-nav-label {
-  color: #e9e7f0;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-}
-
-:root[data-glass-nav="true"] .bottom-nav-indicator {
-  background: rgba(var(--accent-rgb), 0.24);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
-}
-
-:root[data-glass-nav="true"] .bottom-nav-item.active .bottom-nav-icon {
-  color: #fff;
-  filter: drop-shadow(0 0 12px rgba(var(--accent-rgb), 0.9));
-}
-
-:root[data-glass-nav="true"] .mobile-header.scrolled {
-  background: linear-gradient(180deg, rgba(14, 14, 20, 0.62), rgba(8, 8, 12, 0.5));
-  border-bottom: 0;
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  box-shadow: 0 10px 30px -24px rgba(0, 0, 0, 0.95);
-}
-
-:root[data-glass-nav="true"] .mobile-subpage-title {
+.mobile-subpage-title {
   color: #fff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-}
-
-:root[data-glass-nav="true"] .mobile-icon-btn,
-:root[data-glass-nav="true"] .mobile-back-btn {
-  background: rgba(6, 6, 10, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 /* ---------- Theme picker ---------- */
@@ -1505,7 +1184,7 @@ html[data-reduce-motion="true"] .hf-fade-img {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding-top: calc(var(--header-h) + var(--safe-top) + 14px);
+  padding-top: calc(var(--header-h) + var(--safe-top) + 2px);
   padding-bottom: 18px;
 }
 
@@ -1529,7 +1208,7 @@ html[data-reduce-motion="true"] .hf-fade-img {
   position: relative;
   z-index: 2;
   width: 100%;
-  height: clamp(236px, 34vh, 304px);
+  height: clamp(224px, 30vh, 272px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1677,38 +1356,33 @@ body,
 }
 
 /* ==========================================================================
-   Compact Spotlight Title + Description Row
+   Spotlight — artwork first
+   The stage shows the artwork only: no title block, no synopsis. A single
+   small label plus the meta chips and two actions carry the meaning.
    ========================================================================== */
 
 .hero.hero-spotlight {
-  min-height: 490px;
-  padding-bottom: 12px;
+  min-height: 448px;
+  padding-bottom: 14px;
 }
 
 .hero-spotlight .hero-content.hero-details-panel {
   padding: 10px var(--content-pad) 6px;
-  gap: 8px;
-}
-
-.hero-spotlight .hero-title-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  align-items: center;
   gap: 12px;
-  width: 100%;
-  text-align: left;
 }
 
-.hero-spotlight .hero-title {
-  font-size: clamp(22px, 5.6vw, 32px);
-  line-height: 1.06;
-}
-
-.hero-spotlight .hero-overview {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.4;
-  -webkit-line-clamp: 3;
+.hero-eyebrow {
+  display: inline-flex;
+  align-self: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.16);
+  color: #ffd9cd;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* ==========================================================================
@@ -1967,4 +1641,381 @@ body,
   width: 100%;
   justify-content: center;
   min-height: 44px;
+}
+
+/* ==========================================================================
+   First-run taste sheet
+   A full-height panel: region, languages, then genres. Answers feed the
+   spotlight, the "Picked for you" shelf, and the foreign-language cut-off.
+   ========================================================================== */
+
+.onboarding {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--safe-top) + 10px) 12px calc(var(--safe-bottom) + 10px);
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(var(--accent-rgb), 0.2), transparent 62%),
+    #07070b;
+  animation: hf-fade-in var(--duration-medium) ease;
+}
+
+.onboarding-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 540px);
+  min-height: 0;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0d0d13;
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+}
+
+.onboarding-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 18px 10px;
+}
+
+.onboarding-head {
+  margin-bottom: 18px;
+}
+
+.onboarding-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.34), rgba(var(--accent-rgb), 0.1));
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  color: #fff;
+}
+
+.onboarding-head h1 {
+  margin: 0 0 8px;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.onboarding-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--md-on-surface-variant);
+}
+
+.onboarding-section {
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.onboarding-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.onboarding-hint {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--md-on-surface-variant);
+}
+
+.onboarding-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.taste-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition:
+    background-color var(--duration-short) var(--motion-standard),
+    border-color var(--duration-short) var(--motion-standard),
+    transform var(--duration-short) var(--motion-emphasized);
+}
+
+.taste-chip:active {
+  transform: scale(0.96);
+}
+
+.taste-chip span {
+  font-size: 10.5px;
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+.taste-chip.selected {
+  border-color: rgba(var(--accent-rgb), 0.68);
+  background: rgba(var(--accent-rgb), 0.2);
+  color: #fff;
+}
+
+.onboarding-selected {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: rgba(var(--accent-rgb), 0.95);
+}
+
+.onboarding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px calc(12px + var(--safe-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(9, 9, 14, 0.96);
+}
+
+.onboarding-actions .button {
+  flex: 1 1 140px;
+}
+
+.onboarding-footnote {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font-size: 11px;
+  text-align: center;
+  color: var(--md-on-surface-variant);
+}
+
+/* Settings → Your taste summary */
+.taste-summary {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.taste-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.taste-summary span {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--md-on-surface-variant);
+}
+
+.taste-summary strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* Reason line under a suggestion poster */
+.poster-reason {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: rgba(var(--accent-rgb), 0.95);
+}
+
+/* ==========================================================================
+   Update sheet
+   ========================================================================== */
+
+.update-backdrop {
+  z-index: 88;
+  align-items: flex-end;
+  padding: 12px 12px calc(12px + var(--safe-bottom));
+}
+
+.update-sheet {
+  position: relative;
+  width: min(100%, 540px);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 22px 18px 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(var(--accent-rgb), 0.16), transparent 60%),
+    rgba(14, 14, 20, 0.98);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.86);
+  animation: hf-sheet-up 260ms var(--motion-emphasized);
+}
+
+.update-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.update-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  background: rgba(var(--accent-rgb), 0.16);
+  color: #ffd9cf;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.update-sheet h2 {
+  margin: 12px 0 6px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.update-sub {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--md-on-surface-variant);
+}
+
+.update-notes {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.update-notes li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.update-notes li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(var(--accent-rgb), 0.9);
+}
+
+.update-hint {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--md-on-surface-variant);
+}
+
+.update-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.update-actions .button {
+  width: 100%;
+}
+
+.link-row.with-icon {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.button.ghost {
+  background: transparent;
+  color: var(--md-on-surface-variant);
+}
+
+.spin {
+  animation: hf-spin 900ms linear infinite;
+}
+
+/* ==========================================================================
+   Bitcoin donation prompt (daily, gentle)
+   ========================================================================== */
+
+.donate-badge {
+  background: linear-gradient(135deg, rgba(247, 147, 26, 0.28), rgba(247, 147, 26, 0.1));
+  border-color: rgba(247, 147, 26, 0.5);
+  color: #f7931a;
+  box-shadow: 0 10px 24px -8px rgba(247, 147, 26, 0.45);
+}
+
+.donate-signature {
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--md-on-surface-variant);
+}
+
+.donate-address-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(247, 147, 26, 0.35);
+  background: rgba(247, 147, 26, 0.07);
+  text-align: left;
+}
+
+.donate-address-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f7931a;
+}
+
+.donate-address {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  word-break: break-all;
+  color: #fff;
+}
+
+.donate-address-box .button {
+  align-self: flex-start;
+}
+
+.donate-footnote {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--md-on-surface-variant);
 }
